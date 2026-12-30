@@ -103,7 +103,7 @@ def main():
             # Стандартный пользователь живой системы Debian: user, пароль live
             read_until(rb"login: $", args.timeout)
             serial.sendall(b"user\n")
-            read_until(rb"Password: $", 120)
+            read_until("(Password|Пароль): $".encode(), 120)
             serial.sendall(b"live\n")
             read_until(PROMPT, 300)
             print(f"Вход в систему через {time.monotonic() - start:.0f} с ({mode})")
