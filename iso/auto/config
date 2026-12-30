@@ -1,0 +1,33 @@
+#!/bin/sh
+# Настройки сборки ISO. live-build запускает этот файл командой "lb config".
+# Этап 0: чистый Debian 13 без графики. Ядро из backports и оболочка - на этапе 1.
+set -e
+
+# Прошивки перечислены в package-lists/firmware.list.chroot. Автоматический выбор
+# live-build отключён: он ставит всё подряд, вплоть до телескопов и телефонных станций.
+#
+# Консоль ttyS0 - последовательный порт виртуалки. Через него scripts/test-iso.py
+# проверяет, что система загрузилась. На обычном ПК ни на что не влияет.
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --mirror-bootstrap "http://deb.debian.org/debian/" \
+  --mirror-binary "http://deb.debian.org/debian/" \
+  --security true \
+  --updates true \
+  --apt-recommends false \
+  --apt-indices false \
+  --firmware-chroot false \
+  --firmware-binary false \
+  --debian-installer none \
+  --binary-image iso-hybrid \
+  --bootloaders "grub-pc grub-efi" \
+  --bootappend-live "boot=live components console=ttyS0,115200 console=tty0" \
+  --chroot-squashfs-compression-type zstd \
+  --image-name sp-linux \
+  --iso-application "SP Linux" \
+  --iso-publisher "SP Linux" \
+  --iso-volume "SP_LINUX" \
+  "$@"

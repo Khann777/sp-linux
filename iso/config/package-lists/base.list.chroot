@@ -1,0 +1,12 @@
+# Минимум, чтобы работать в консоли живой системы
+sudo
+user-setup
+locales
+console-setup
+less
+nano
+zstd
+# Сеть
+iproute2
+iputils-ping
+network-manager

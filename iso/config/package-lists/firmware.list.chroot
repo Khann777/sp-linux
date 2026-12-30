@@ -1,0 +1,6 @@
+# Прошивки и микрокод для железа владельца: Ryzen, Radeon RX 480,
+# сеть Realtek и Wi-Fi Qualcomm Atheros. Модели сети уточнить на этапе 1.
+amd64-microcode
+firmware-amd-graphics
+firmware-realtek
+firmware-atheros
