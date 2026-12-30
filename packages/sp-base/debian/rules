@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+BRANDING = ../../branding
+
+override_dh_auto_build:
+	rsvg-convert -w 1920 -h 1080 $(BRANDING)/grub.svg -o grub.png
+
+override_dh_auto_install:
+	install -Dm644 $(BRANDING)/logo.svg debian/sp-base/usr/share/icons/hicolor/scalable/apps/sp-linux.svg
+	install -Dm644 grub.png debian/sp-base/usr/share/sp-linux/grub.png
+
+override_dh_clean:
+	dh_clean grub.png

@@ -1,0 +1,3 @@
+/dev/null etc/systemd/user/filter-chain.service
+/dev/null etc/systemd/user/foot-server.service
+/dev/null etc/systemd/user/foot-server.socket

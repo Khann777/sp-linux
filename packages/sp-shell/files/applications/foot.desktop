@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Терминал
+GenericName=Terminal
+Comment=Командная строка (foot)
+Keywords=shell;console;foot;консоль;
+Exec=foot
+Icon=foot
+Categories=System;TerminalEmulator;

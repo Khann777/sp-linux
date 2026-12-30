@@ -1,0 +1,16 @@
+Source: sp-installer
+Section: admin
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-installer
+Architecture: all
+Depends: ${misc:Depends}, sp-base, sp-shell,
+ calamares, qt6-wayland, qml6-module-qtquick, squashfs-tools, rsync,
+ live-config
+Description: Установщик SP Linux
+ Настройки Calamares и всё, что нужно только живой системе с флешки.
+ После установки на диск пакет удаляется.

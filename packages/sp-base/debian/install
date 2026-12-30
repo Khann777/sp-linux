@@ -1,0 +1,3 @@
+files/os-release usr/share/sp-linux
+files/sp-linux.pref etc/apt/preferences.d
+files/sp-linux.cfg etc/default/grub.d

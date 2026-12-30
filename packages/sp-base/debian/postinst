@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  # Файл всегда на месте: без него не работают многие программы
+  cp /usr/share/sp-linux/os-release /usr/lib/os-release.new
+  mv /usr/lib/os-release.new /usr/lib/os-release
+  printf 'SP Linux \\n \\l\n\n' > /etc/issue
+fi
+#DEBHELPER#

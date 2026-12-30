@@ -1,0 +1,7 @@
+#!/bin/sh
+# Запуск установщика. Ему нужен root: он размечает диск, который выберет человек.
+# Окно при этом рисуется в текущем сеансе.
+exec sudo env \
+  XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+  QT_QPA_PLATFORM=wayland LANG="$LANG" \
+  calamares

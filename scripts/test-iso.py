@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Проверяет, что ISO сам загружается до консоли. Без окна, без участия человека.
+"""Проверяет, что ISO сам загружается до рабочего стола. Без окна, без участия человека.
 
   test-iso.py [файл.iso] [--bios]    без файла берётся самый новый ISO из out/
 
 Запускает виртуалку через run-iso.sh, ждёт приглашения на последовательном порту,
-входит в систему, спрашивает состояние системы и сохраняет снимок экрана в out/.
+входит в систему, спрашивает состояние системы и оболочки, сохраняет снимок экрана в out/.
 """
 import argparse
 import json
@@ -113,12 +113,18 @@ def main():
                 b'echo "STA""TE=$(systemctl is-system-running --wait)";'
                 b' echo "DEB""IAN=$(cat /etc/debian_version)"; echo "KER""NEL=$(uname -r)";'
                 b' echo "FAI""LED=$(systemctl --failed --plain --no-legend | cut -d" " -f1 | xargs)";'
+                # Оболочка должна не просто запуститься, а продержаться 20 секунд без падений
+                b' for i in $(seq 150); do systemctl --user -q is-active sp-shell && break; sleep 2; done; sleep 20;'
+                b' echo "SHE""LL=$(systemctl --user is-active sp-shell)";'
+                # После падения Quickshell перезапускается сам, но оставляет отчёт
+                b' echo "CRA""SHES=$(ls ~/.cache/quickshell/crashes 2>/dev/null | wc -l)";'
+                b' echo "MEM""ORY=$(free -m | awk \'/^Mem:/ {print $3}\') MiB";'
                 b' echo "FIRM""WARE=$([ -d /sys/firmware/efi ] && echo uefi || echo bios)"; echo "EN""D"\n'
             )
-            answer = read_until(rb"\nEND\r?\n", 300)
+            answer = read_until(rb"\nEND\r?\n", 700)
             # Убираем управляющие коды терминала (цвета, режимы вставки)
             answer = re.sub(r"\x1b\[[?!0-9;]*[A-Za-z]|\r", "", answer)
-            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|FIRMWARE)=(.*)$", answer, re.M))
+            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|SHELL|CRASHES|MEMORY|FIRMWARE)=(.*)$", answer, re.M))
             for key, value in info.items():
                 print(f"  {key}: {value or '-'}")
             screenshot(qmp_path, out / f"test-{mode}.png")
@@ -129,6 +135,8 @@ def main():
 
     if info.get("STATE") != "running" or not info.get("DEBIAN", "").startswith("13"):
         sys.exit("Ошибка: система загрузилась с проблемами")
+    if info.get("SHELL") != "active" or info.get("CRASHES") != "0":
+        sys.exit("Ошибка: оболочка не запустилась или падала")
     if info.get("FIRMWARE") != mode:
         sys.exit("Ошибка: загрузка прошла не в том режиме")
     print("Проверка пройдена")

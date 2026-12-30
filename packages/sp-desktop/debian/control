@@ -1,0 +1,19 @@
+Source: sp-desktop
+Section: metapackages
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-desktop
+Architecture: all
+Depends: ${misc:Depends},
+ sp-base, sp-shell,
+ firefox-esr, firefox-esr-l10n-ru, libavcodec61,
+ foot,
+ thunar, gvfs, udisks2, xdg-utils,
+ systemd-timesyncd, ca-certificates, bash-completion
+Description: Система SP Linux целиком
+ Ставит рабочий стол и программы: браузер Firefox, терминал foot
+ и временный файловый менеджер Thunar.

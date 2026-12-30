@@ -1,0 +1,7 @@
+files/settings.conf etc/calamares
+files/modules etc/calamares
+files/branding/* etc/calamares/branding/sp-linux
+files/sp-install usr/bin
+files/sp-install.desktop usr/share/applications
+files/2000-sp-linux usr/lib/live/config
+files/sp-autologin usr/libexec

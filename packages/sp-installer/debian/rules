@@ -1,0 +1,6 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_install:
+	install -Dm644 ../../branding/logo.svg debian/sp-installer/etc/calamares/branding/sp-linux/logo.svg

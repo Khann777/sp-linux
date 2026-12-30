@@ -1,0 +1,24 @@
+Source: sp-shell
+Section: x11
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-shell
+Architecture: all
+Depends: ${misc:Depends},
+ sp-base,
+ hyprland, xwayland, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk,
+ quickshell, qt6-wayland, qt6-svg-plugins,
+ greetd, tuigreet,
+ dbus-user-session, libpam-systemd, polkitd, pkexec,
+ pipewire, pipewire-pulse, pipewire-alsa, wireplumber, rtkit,
+ network-manager, wpasupplicant,
+ libgl1-mesa-dri, mesa-vulkan-drivers, libegl-mesa0, libglx-mesa0,
+ fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, fonts-dejavu-core,
+ adwaita-icon-theme, hicolor-icon-theme,
+ dconf-gsettings-backend, gsettings-desktop-schemas, libglib2.0-bin, xdg-user-dirs
+Description: Рабочий стол SP Linux
+ Оболочка на Quickshell, настройки Hyprland и вход в систему.
