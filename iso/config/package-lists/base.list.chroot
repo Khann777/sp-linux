@@ -5,6 +5,7 @@ locales
 console-setup
 less
 nano
+zstd
 # Сеть
 iproute2
 iputils-ping

@@ -3,8 +3,8 @@
 
   test-iso.py [файл.iso] [--bios]    без файла берётся самый новый ISO из out/
 
-Запускает виртуалку через run-iso.sh, ждёт приглашения консоли на последовательном
-порту, спрашивает состояние системы и сохраняет снимок экрана в out/.
+Запускает виртуалку через run-iso.sh, ждёт приглашения на последовательном порту,
+входит в систему, спрашивает состояние системы и сохраняет снимок экрана в out/.
 """
 import argparse
 import json
@@ -100,8 +100,13 @@ def main():
                 sys.exit(f"Ошибка: не дождался консоли, смотри out/test-{mode}.log и .png")
 
             start = time.monotonic()
-            read_until(PROMPT, args.timeout)
-            print(f"Консоль появилась через {time.monotonic() - start:.0f} с ({mode})")
+            # Стандартный пользователь живой системы Debian: user, пароль live
+            read_until(rb"login: $", args.timeout)
+            serial.sendall(b"user\n")
+            read_until(rb"Password: $", 120)
+            serial.sendall(b"live\n")
+            read_until(PROMPT, 300)
+            print(f"Вход в систему через {time.monotonic() - start:.0f} с ({mode})")
 
             # Кавычки внутри меток нужны, чтобы не спутать ответ с эхом самой команды
             serial.sendall(
@@ -111,7 +116,9 @@ def main():
                 b' echo "FIRM""WARE=$([ -d /sys/firmware/efi ] && echo uefi || echo bios)"; echo "EN""D"\n'
             )
             answer = read_until(rb"\nEND\r?\n", 300)
-            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|FIRMWARE)=(.*?)\r?$", answer, re.M))
+            # Убираем управляющие коды терминала (цвета, режимы вставки)
+            answer = re.sub(r"\x1b\[[?!0-9;]*[A-Za-z]|\r", "", answer)
+            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|FIRMWARE)=(.*)$", answer, re.M))
             for key, value in info.items():
                 print(f"  {key}: {value or '-'}")
             screenshot(qmp_path, out / f"test-{mode}.png")

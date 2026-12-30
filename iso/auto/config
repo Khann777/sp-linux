@@ -3,7 +3,10 @@
 # Этап 0: чистый Debian 13 без графики. Ядро из backports и оболочка - на этапе 1.
 set -e
 
-# Консоль ttyS0 - последовательный порт виртуалки. Через него scripts/test-iso.sh
+# Прошивки перечислены в package-lists/firmware.list.chroot. Автоматический выбор
+# live-build отключён: он ставит всё подряд, вплоть до телескопов и телефонных станций.
+#
+# Консоль ttyS0 - последовательный порт виртуалки. Через него scripts/test-iso.py
 # проверяет, что система загрузилась. На обычном ПК ни на что не влияет.
 lb config noauto \
   --mode debian \
@@ -16,6 +19,8 @@ lb config noauto \
   --updates true \
   --apt-recommends false \
   --apt-indices false \
+  --firmware-chroot false \
+  --firmware-binary false \
   --debian-installer none \
   --binary-image iso-hybrid \
   --bootloaders "grub-pc grub-efi" \
