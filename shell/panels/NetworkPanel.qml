@@ -13,8 +13,8 @@ ColumnLayout {
 
     // Искать сети только пока окно открыто: постоянный поиск тратит ресурсы
     Binding {
-        when: Network.wifi !== null
-        target: Network.wifi
+        when: Net.wifi !== null
+        target: Net.wifi
         property: "scannerEnabled"
         value: true
         restoreMode: Binding.RestoreBindingOrValue
@@ -38,7 +38,7 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Network.wired
+        model: Net.wired
         ListRow {
             required property var modelData
             icon: "wired"
@@ -54,7 +54,7 @@ ColumnLayout {
     }
 
     ListRow {
-        visible: Network.wifi !== null
+        visible: Net.wifi !== null
         icon: Networking.wifiEnabled ? "wifi-3" : "offline"
         label: "Wi-Fi"
         note: Networking.wifiEnabled ? "включён" : "выключен"
@@ -62,14 +62,14 @@ ColumnLayout {
     }
 
     Label {
-        visible: Network.devices.length === 0
+        visible: Net.devices.length === 0
         text: "Сетевых устройств не найдено"
         color: Theme.dim
         Layout.margins: 10
     }
 
     Repeater {
-        model: Networking.wifiEnabled ? Network.wifiNetworks.slice(0, 10) : []
+        model: Networking.wifiEnabled ? Net.wifiNetworks.slice(0, 10) : []
 
         ColumnLayout {
             id: item
@@ -88,7 +88,7 @@ ColumnLayout {
             }
 
             ListRow {
-                icon: Network.wifiIcon(item.modelData.signalStrength)
+                icon: Net.wifiIcon(item.modelData.signalStrength)
                 label: item.modelData.name
                 labelColor: item.modelData.connected ? Theme.accent : Theme.text
                 note: item.modelData.stateChanging ? "..." : item.modelData.connected ? "подключено" : ""

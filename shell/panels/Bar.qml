@@ -57,7 +57,7 @@ PanelWindow {
     Label {
         anchors.centerIn: parent
         // Язык интерфейса, а не региональный формат: они могут отличаться
-        text: Qt.locale(Qt.uiLanguage).toString(clock.date, "ddd, d MMMM   HH:mm")
+        text: Qt.locale(Quickshell.env("LANG") ?? "").toString(clock.date, "ddd, d MMMM   HH:mm")
         font.weight: Font.DemiBold
 
         SystemClock {
@@ -82,7 +82,7 @@ PanelWindow {
             onClicked: Keyboard.next()
         }
         BarButton {
-            icon: Network.icon
+            icon: Net.icon
             active: bar.isOpen("network")
             onClicked: bar.toggle("network")
         }

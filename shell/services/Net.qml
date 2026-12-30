@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Networking
 import QtQuick
 
+// Не «Network»: такое имя уже занято в Quickshell.Networking
 Singleton {
     readonly property var devices: Networking.devices.values
     readonly property var wired: devices.filter(device => device.type === DeviceType.Wired)
