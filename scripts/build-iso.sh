@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Собирает ISO внутри сборочной виртуалки и кладёт его в out/.
+#   build-iso.sh         только собрать
+#   build-iso.sh --run   собрать и сразу запустить в проверочной виртуалке
+# SP_APT_PROXY=http://... - необязательный кэш пакетов APT.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+RUN=no
+case "${1:-}" in
+  '') ;;
+  --run) RUN=yes ;;
+  *) die "неизвестный параметр: $1" ;;
+esac
+
+"$ROOT/scripts/builder.sh" start
+trap '"$ROOT/scripts/builder.sh" stop' EXIT
+
+log "Передаю конфигурацию в виртуалку"
+builder_ssh 'rm -rf ~/iso-src && mkdir ~/iso-src'
+tar -C "$ROOT/iso" -cf - . | builder_ssh 'tar -C ~/iso-src -xf -'
+
+log "Собираю ISO, журнал: out/build.log"
+mkdir -p "$OUT_DIR"
+# Кэш скачанных пакетов (cache/) сохраняем, остальное каждый раз собираем заново
+if ! builder_ssh "sudo env SP_APT_PROXY='${SP_APT_PROXY:-}' bash -s" > "$OUT_DIR/build.log" 2>&1 <<'EOF'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+if [ -n "$SP_APT_PROXY" ]; then
+  echo "Acquire::http::Proxy \"$SP_APT_PROXY\";" > /etc/apt/apt.conf.d/90sp-proxy
+  # Образ Debian может обращаться к зеркалам по https, мимо кэша
+  find /etc/apt -name '*.sources' -o -name '*.list' | xargs -r sed -i 's|https://|http://|g'
+else
+  rm -f /etc/apt/apt.conf.d/90sp-proxy
+fi
+if ! command -v lb >/dev/null; then
+  apt-get update
+  apt-get install -y --no-install-recommends live-build
+fi
+mkdir -p /var/tmp/sp-iso
+cd /var/tmp/sp-iso
+lb clean
+find . -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
+cp -a ~builder/iso-src/. .
+lb config
+lb build
+test -s sp-linux-amd64.hybrid.iso
+EOF
+then
+  tail -n 30 "$OUT_DIR/build.log" >&2
+  die "сборка не удалась, полный журнал: out/build.log"
+fi
+
+ISO="$OUT_DIR/sp-linux-$(date +%Y%m%d-%H%M).iso"
+builder_ssh 'cat /var/tmp/sp-iso/sp-linux-amd64.hybrid.iso' > "$ISO.part"
+WANT="$(builder_ssh 'sha256sum < /var/tmp/sp-iso/sp-linux-amd64.hybrid.iso')"
+[ "$WANT" = "$(sha256sum < "$ISO.part")" ] || die "ISO повредился при копировании"
+mv "$ISO.part" "$ISO"
+log "Готово: ${ISO#"$ROOT"/} ($(du -h "$ISO" | cut -f1))"
+
+if [ "$RUN" = yes ]; then
+  "$ROOT/scripts/builder.sh" stop
+  trap - EXIT
+  exec "$ROOT/scripts/run-iso.sh" "$ISO"
+fi
