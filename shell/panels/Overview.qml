@@ -28,7 +28,8 @@ Item {
         return `Монитор ${index + 1}`;
     }
 
-    Component.onCompleted: { Hyprland.refreshToplevels(); forceActiveFocus(); }
+    // Размеры и масштаб мониторов Hyprland сам не присылает, поэтому спрашиваем при открытии
+    Component.onCompleted: { Hyprland.refreshMonitors(); Hyprland.refreshToplevels(); forceActiveFocus(); }
     Keys.onPressed: event => {
         const n = event.key - Qt.Key_0;
         if (n >= 1 && n <= Desks.count) {

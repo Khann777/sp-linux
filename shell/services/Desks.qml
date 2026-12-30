@@ -18,6 +18,9 @@ Singleton {
     function isFree(workspace: var): bool {
         return workspace !== null && free.includes(workspace.id);
     }
+    function isGuest(workspace: var, monitor: var): bool {
+        return Math.floor(workspace.id / 10) !== (slots[monitor?.name] ?? 0);
+    }
     function idOf(monitor: var, n: int): int {
         return (slots[monitor.name] ?? 0) * 10 + n;
     }
@@ -33,6 +36,18 @@ Singleton {
     }
     function moveWindow(address: string, id: int): void {
         Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${id}, window = "address:0x${address}", follow = false })`);
+    }
+
+    // Если стол сменили, пока оболочка запускалась, событие об этом пропало.
+    // Поэтому вскоре после запуска один раз сверяемся с Hyprland.
+    Timer {
+        running: true
+        interval: 3000
+        onTriggered: {
+            Hyprland.refreshMonitors();
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshToplevels();
+        }
     }
 
     FileView {

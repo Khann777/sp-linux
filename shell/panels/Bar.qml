@@ -17,6 +17,9 @@ PanelWindow {
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property var workspace: monitor?.activeWorkspace ?? null
 
+    // Маленький экран или крупный масштаб: оставляем часы без даты и кнопку без подписи
+    readonly property bool narrow: width < 900
+
     function toggle(name: string): void {
         Panels.toggle(name, screen.name);
     }
@@ -45,6 +48,9 @@ PanelWindow {
                 implicitHeight: Theme.barHeight - 8
                 implicitWidth: implicitHeight
                 color: modelData.active ? Theme.accent : hovered ? Theme.hover : "transparent"
+                // Рамка: стол пришёл с отключённого монитора и вернётся на него
+                border.width: Desks.isGuest(modelData, bar.monitor) ? 1 : 0
+                border.color: Theme.dim
                 onClicked: modelData.active ? bar.toggle("overview") : Desks.open(modelData.id)
                 onWheel: steps => Desks.step(steps > 0 ? -1 : 1)
 
@@ -72,7 +78,7 @@ PanelWindow {
     Label {
         anchors.centerIn: parent
         // Язык интерфейса, а не региональный формат: они могут отличаться
-        text: Qt.locale(Quickshell.env("LANG") ?? "").toString(clock.date, "ddd, d MMMM   HH:mm")
+        text: Qt.locale(Quickshell.env("LANG") ?? "").toString(clock.date, bar.narrow ? "HH:mm" : "ddd, d MMMM   HH:mm")
         font.weight: Font.DemiBold
 
         SystemClock {
@@ -88,7 +94,7 @@ PanelWindow {
         BarButton {
             visible: Apps.installer !== null
             icon: "install"
-            label: "Установить"
+            label: bar.narrow ? "" : "Установить"
             onClicked: Apps.launch(Apps.installer)
         }
         BarButton {
