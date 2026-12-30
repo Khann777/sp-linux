@@ -1,0 +1,10 @@
+PRETTY_NAME="SP Linux 0.1"
+NAME="SP Linux"
+VERSION_ID="0.1"
+VERSION="0.1"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+ID=sp-linux
+ID_LIKE=debian
+LOGO=sp-linux
+HOME_URL="https://github.com/Khann777/sp-linux"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Установить SP Linux
+Comment=Установка системы на диск
+Keywords=install;calamares;установка;
+Exec=sp-install
+Icon=sp-linux
+Categories=System;

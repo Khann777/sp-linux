@@ -1,0 +1,14 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+# Код оболочки лежит в shell/ в корне репозитория
+override_dh_auto_install:
+	mkdir -p debian/sp-shell/usr/share/sp-shell
+	cp -rL ../../shell/. debian/sp-shell/usr/share/sp-shell/
+
+# Юниты пользователя запускает сама сессия, включать их не нужно
+override_dh_installsystemduser:
+
+# debian/links выключает службы, которые Debian запускает сам, а нам они не нужны:
+# filter-chain (звуковые фильтры PipeWire) и foot-server (терминал в фоне)

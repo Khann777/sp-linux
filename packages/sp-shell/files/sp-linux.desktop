@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=SP Linux
+Comment=Рабочий стол SP Linux
+Exec=sp-session
+Type=Application
+DesktopNames=Hyprland

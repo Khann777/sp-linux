@@ -1,0 +1,4 @@
+# Рабочий стол и программы. Полный список: packages/*/debian/control
+sp-desktop
+# Установщик, нужен только в живой системе
+sp-installer

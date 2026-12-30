@@ -1,0 +1,15 @@
+#!/bin/sh
+# Сессия SP Linux: окружение, затем Hyprland. Оболочку запускает hyprland.lua.
+# Журнал: journalctl --user -t sp-session
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=sp-linux
+# Имя Hyprland нужно порталам (показ экрана, выбор файлов)
+export XDG_CURRENT_DESKTOP=Hyprland
+# Общие настройки программ SP Linux; файлы из ~/.config важнее
+export XDG_CONFIG_DIRS="/etc/xdg/sp-linux:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Свои ярлыки: понятные названия, служебные пункты Debian скрыты из меню
+export XDG_DATA_DIRS="/usr/share/sp-linux:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export QT_QPA_PLATFORM="wayland;xcb"
+
+xdg-user-dirs-update
+exec systemd-cat -t sp-session start-hyprland -- --config /usr/share/sp-linux/hyprland.lua

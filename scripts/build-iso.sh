@@ -16,9 +16,9 @@ esac
 "$ROOT/scripts/builder.sh" start
 trap '"$ROOT/scripts/builder.sh" stop' EXIT
 
-log "Передаю конфигурацию в виртуалку"
-builder_ssh 'rm -rf ~/iso-src && mkdir ~/iso-src'
-tar -C "$ROOT/iso" -cf - . | builder_ssh 'tar -C ~/iso-src -xf -'
+log "Передаю исходники в виртуалку"
+builder_ssh 'rm -rf ~/iso-src ~/src && mkdir ~/src'
+tar -C "$ROOT" -cf - iso packages shell branding scripts | builder_ssh 'tar -C ~/src -xf -'
 
 log "Собираю ISO, журнал: out/build.log"
 mkdir -p "$OUT_DIR"
@@ -33,15 +33,22 @@ if [ -n "$SP_APT_PROXY" ]; then
 else
   rm -f /etc/apt/apt.conf.d/90sp-proxy
 fi
-if ! command -v lb >/dev/null; then
+if ! command -v lb >/dev/null || ! command -v dh >/dev/null || ! command -v rsvg-convert >/dev/null; then
   apt-get update
-  apt-get install -y --no-install-recommends live-build
+  apt-get install -y --no-install-recommends live-build dpkg-dev debhelper librsvg2-bin
 fi
 mkdir -p /var/tmp/sp-iso
 cd /var/tmp/sp-iso
 lb clean
 find . -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
-cp -a ~builder/iso-src/. .
+# Готовая основа в кэше не учитывает изменения в auto/config
+rm -rf cache/bootstrap
+cp -a ~builder/src/iso/. .
+~builder/src/scripts/build-packages.sh config/packages.chroot
+# Те же правила выбора версий, что и в готовой системе, нужны уже при сборке
+mkdir -p config/archives
+cp ~builder/src/packages/sp-base/files/sp-linux.pref config/archives/sp-build.pref.chroot
+cp ~builder/src/branding/grub-live.svg config/bootloaders/splash.svg
 lb config
 lb build
 test -s sp-linux-amd64.hybrid.iso

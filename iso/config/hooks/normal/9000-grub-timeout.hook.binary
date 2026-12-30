@@ -1,4 +1,0 @@
-#!/bin/sh
-# По умолчанию меню загрузки ждёт Enter бесконечно. Ждём 5 секунд и загружаемся сами.
-set -e
-echo "set timeout=5" >> boot/grub/config.cfg

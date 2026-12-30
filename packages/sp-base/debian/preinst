@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+# os-release принадлежит пакету Debian base-files. dpkg-divert откладывает
+# оригинал в сторону, и обновления Debian не затирают имя системы.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  dpkg-divert --package sp-base --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+  [ -e /usr/lib/os-release.debian ] || cp -a /usr/lib/os-release /usr/lib/os-release.debian
+fi
+#DEBHELPER#

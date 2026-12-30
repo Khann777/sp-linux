@@ -1,0 +1,29 @@
+---
+componentName: sp-linux
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 940px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+  productName: "SP Linux"
+  shortProductName: "SP Linux"
+  version: "0.1"
+  shortVersion: "0.1"
+  versionedName: "SP Linux 0.1"
+  shortVersionedName: "SP Linux 0.1"
+  bootloaderEntryName: "SP Linux"
+  productUrl: "https://github.com/Khann777/sp-linux"
+images:
+  productIcon: "logo.svg"
+  productLogo: "logo.svg"
+  productWelcome: "logo.svg"
+style:
+  SidebarBackground: "#14161b"
+  SidebarText: "#9a9ca3"
+  SidebarTextCurrent: "#1d1508"
+  SidebarBackgroundCurrent: "#f2a65a"
+slideshow: "show.qml"
+slideshowAPI: 2

@@ -1,4 +1,12 @@
-# Минимум, чтобы работать в консоли живой системы
+# Основа. debootstrap ставит самый минимум (minbase), остальное перечислено здесь,
+# поэтому в системе нет cron, vim и других вещей, которые Debian добавляет сам.
+init
+udev
+kmod
+procps
+fdisk
+netbase
+logrotate
 sudo
 user-setup
 locales

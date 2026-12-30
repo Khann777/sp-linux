@@ -1,0 +1,16 @@
+Source: sp-base
+Section: admin
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13), librsvg2-bin
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-base
+Architecture: all
+Depends: ${misc:Depends}, base-files,
+ grub-efi-amd64, grub-efi-amd64-signed, shim-signed, grub-pc-bin, efibootmgr, os-prober,
+ initramfs-tools, btrfs-progs, dosfstools, e2fsprogs, sudo
+Description: Основа SP Linux: имя системы, загрузчик, источники пакетов
+ Название и логотип системы, оформление GRUB и список пакетов,
+ которые берутся из trixie-backports.

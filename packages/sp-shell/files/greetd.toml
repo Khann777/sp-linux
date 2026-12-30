@@ -1,0 +1,7 @@
+# Вход в систему. Свой графический экран входа появится на этапе 2.
+[terminal]
+vt = 7
+
+[default_session]
+command = "tuigreet --time --remember --asterisks --greeting 'SP Linux' --cmd sp-session"
+user = "_greetd"

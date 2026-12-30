@@ -24,7 +24,9 @@ accel_args() {
     ACCEL=(-accel kvm -cpu host)
   else
     log "KVM недоступен, виртуалка будет работать медленно"
-    ACCEL=(-accel "tcg,thread=multi" -cpu max)
+    # Не "-cpu max": без KVM QEMU неточно подражает инструкциям AVX,
+    # и программы, которые рисуют процессором (llvmpipe), падают
+    ACCEL=(-accel "tcg,thread=multi" -cpu Nehalem)
   fi
 }
 

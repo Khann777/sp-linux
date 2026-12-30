@@ -1,0 +1,7 @@
+#!/bin/sh
+# Часть live-config: выполняется только при загрузке с флешки
+. /usr/lib/live/config.sh
+[ ! -e /var/lib/live/config/sp-linux ] || exit 0
+echo -n " sp-linux"
+/usr/libexec/sp-autologin "${LIVE_USERNAME:-user}"
+touch /var/lib/live/config/sp-linux
