@@ -1,7 +1,7 @@
-# Вход в систему. Свой графический экран входа появится на этапе 2.
+# Вход в систему. Окно входа: /usr/bin/sp-greeter
 [terminal]
 vt = 7
 
 [default_session]
-command = "tuigreet --time --remember --asterisks --greeting 'SP Linux' --cmd sp-session"
+command = "sp-greeter"
 user = "_greetd"

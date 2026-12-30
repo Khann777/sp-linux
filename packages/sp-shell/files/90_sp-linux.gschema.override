@@ -1,6 +1,6 @@
 [org.gnome.desktop.interface]
 color-scheme='prefer-dark'
-gtk-theme='Adwaita'
+gtk-theme='SP-Dark'
 icon-theme='Adwaita'
 font-name='Inter 11'
 monospace-font-name='JetBrains Mono 11'

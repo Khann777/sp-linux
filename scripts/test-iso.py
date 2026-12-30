@@ -118,13 +118,16 @@ def main():
                 b' echo "SHE""LL=$(systemctl --user is-active sp-shell)";'
                 # После падения Quickshell перезапускается сам, но оставляет отчёт
                 b' echo "CRA""SHES=$(ls ~/.cache/quickshell/crashes 2>/dev/null | wc -l)";'
+                # Ошибки в настройках Hyprland: пустой ответ значит, что их нет
+                b' export HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIME_DIR/hypr | head -1);'
+                b' echo "CON""FIG=$(hyprctl configerrors | xargs)";'
                 b' echo "MEM""ORY=$(free -m | awk \'/^Mem:/ {print $3}\') MiB";'
                 b' echo "FIRM""WARE=$([ -d /sys/firmware/efi ] && echo uefi || echo bios)"; echo "EN""D"\n'
             )
             answer = read_until(rb"\nEND\r?\n", 700)
             # Убираем управляющие коды терминала (цвета, режимы вставки)
             answer = re.sub(r"\x1b\[[?!0-9;]*[A-Za-z]|\r", "", answer)
-            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|SHELL|CRASHES|MEMORY|FIRMWARE)=(.*)$", answer, re.M))
+            info = dict(re.findall(r"^(STATE|DEBIAN|KERNEL|FAILED|SHELL|CRASHES|CONFIG|MEMORY|FIRMWARE)=(.*)$", answer, re.M))
             for key, value in info.items():
                 print(f"  {key}: {value or '-'}")
             screenshot(qmp_path, out / f"test-{mode}.png")
@@ -137,6 +140,8 @@ def main():
         sys.exit("Ошибка: система загрузилась с проблемами")
     if info.get("SHELL") != "active" or info.get("CRASHES") != "0":
         sys.exit("Ошибка: оболочка не запустилась или падала")
+    if info.get("CONFIG"):
+        sys.exit("Ошибка: Hyprland не принял настройки")
     if info.get("FIRMWARE") != mode:
         sys.exit("Ошибка: загрузка прошла не в том режиме")
     print("Проверка пройдена")

@@ -1,0 +1,3 @@
+# Проверка пароля на экране блокировки
+@include common-auth
+@include common-account

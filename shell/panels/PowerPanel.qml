@@ -9,6 +9,12 @@ ColumnLayout {
     spacing: 2
 
     ListRow {
+        icon: "lock"
+        label: "Заблокировать"
+        note: "SUPER + L"
+        onClicked: { Panels.close(); Lock.lock(); }
+    }
+    ListRow {
         icon: "logout"
         label: "Выйти"
         onClicked: Hyprland.dispatch("hl.dsp.exit()")

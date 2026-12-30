@@ -1,21 +1,6 @@
 -- Настройки Hyprland для SP Linux.
 -- Справка: https://wiki.hypr.land/0.55.0/Configuring/Start/
 
--- Раскладки берём из /etc/default/keyboard: туда их пишет установщик
-local function keyboard()
-    local kb = {}
-    local file = io.open("/etc/default/keyboard")
-    if file then
-        for line in file:lines() do
-            local key, value = line:match('^%s*(XKB%u+)%s*=%s*"?([^"]*)"?')
-            if key then kb[key] = value end
-        end
-        file:close()
-    end
-    return kb
-end
-local kb = keyboard()
-
 -- Любой монитор: родное разрешение, масштаб подбирается сам
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
@@ -24,7 +9,7 @@ hl.config({
         gaps_in = 4,
         gaps_out = 8,
         border_size = 2,
-        col = { active_border = "rgba(f2a65aff)", inactive_border = "rgba(2a2e37ff)" },
+        col = { active_border = "rgba(f2a65aff)", inactive_border = "rgba(34405cff)" },
         resize_on_border = true,
         layout = "dwindle",
     },
@@ -35,19 +20,15 @@ hl.config({
         blur = { enabled = false },
     },
     dwindle = { preserve_split = true },
-    input = {
-        kb_layout = kb.XKBLAYOUT or "us,ru",
-        kb_variant = kb.XKBVARIANT or "",
-        kb_model = kb.XKBMODEL or "",
-        kb_options = kb.XKBOPTIONS or "grp:alt_shift_toggle",
-        follow_mouse = 1,
-    },
+    input = dofile("/usr/share/sp-linux/keyboard.lua"),
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         force_default_wallpaper = 0,
         disable_hyprland_guiutils_check = true,
-        background_color = "rgba(14161bff)",
+        -- Если оболочка упадёт при запертом экране, новая сможет запереть его снова
+        allow_session_lock_restore = true,
+        background_color = "rgba(24375cff)",
     },
     ecosystem = { no_update_news = true, no_donation_nag = true },
 })
@@ -67,6 +48,8 @@ hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "sp" })
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 2, bezier = "sp", style = "popin 92%" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "sp", style = "slide" })
 
+dofile("/usr/share/sp-linux/desks.lua")
+
 -- Клавиши. SUPER - клавиша с логотипом Windows
 local function app(cmd)
     -- Каждая программа живёт в своей группе systemd, отдельно от оболочки
@@ -78,6 +61,12 @@ hl.bind("SUPER + SUPER_L", hl.dsp.global("sp:launcher"), { release = true })
 hl.bind("SUPER + Return", app("foot"))
 hl.bind("SUPER + B", app("firefox-esr"))
 hl.bind("SUPER + E", app("thunar"))
+-- Окна оболочки
+hl.bind("SUPER + Tab", hl.dsp.global("sp:overview"))
+hl.bind("SUPER + slash", hl.dsp.global("sp:keys"))
+hl.bind("SUPER + N", hl.dsp.global("sp:notifications"))
+hl.bind("SUPER + A", hl.dsp.global("sp:control"))
+hl.bind("SUPER + L", hl.dsp.global("sp:lock"))
 
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen())
@@ -88,9 +77,19 @@ for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind("SUPER + " .. dir, hl.dsp.focus({ direction = dir }))
     hl.bind("SUPER + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir }))
 end
-for i = 1, 9 do
-    hl.bind("SUPER + " .. i, hl.dsp.focus({ workspace = i }))
-    hl.bind("SUPER + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+-- Столы: у каждого монитора свои, подробности в desks.lua
+for i = 1, 7 do
+    hl.bind("SUPER + " .. i, function() desks.go(i) end)
+    hl.bind("SUPER + SHIFT + " .. i, function() desks.send(i) end)
+end
+hl.bind("SUPER + mouse_down", function() desks.step(1) end)
+hl.bind("SUPER + mouse_up", function() desks.step(-1) end)
+hl.bind("SUPER + T", function() desks.toggle_mode() end)
+
+-- Перейти на соседний монитор или перенести туда окно
+for _, dir in ipairs({ "left", "right" }) do
+    hl.bind("SUPER + CTRL + " .. dir, hl.dsp.focus({ monitor = dir:sub(1, 1) }))
+    hl.bind("SUPER + CTRL + SHIFT + " .. dir, hl.dsp.window.move({ monitor = dir:sub(1, 1) }))
 end
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })

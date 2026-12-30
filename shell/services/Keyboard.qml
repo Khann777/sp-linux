@@ -26,14 +26,26 @@ Singleton {
 
     // До первого переключения события нет, поэтому один раз спрашиваем сами
     Process {
+        id: ask
         running: true
         command: ["hyprctl", "devices", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
+                // Сразу после входа Hyprland бывает занят и не отвечает, тогда спросим ещё раз
+                if (!text.startsWith("{")) {
+                    again.start();
+                    return;
+                }
                 const main = JSON.parse(text).keyboards.find(keyboard => keyboard.main);
                 if (main && root.layout === "")
                     root.layout = main.active_keymap;
             }
         }
+    }
+
+    Timer {
+        id: again
+        interval: 2000
+        onTriggered: ask.running = true
     }
 }

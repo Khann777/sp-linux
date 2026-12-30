@@ -1,13 +1,18 @@
 //@ pragma IconTheme Adwaita
-// Оболочка SP Linux. Точка входа: обои и панель на каждом мониторе,
+// Оболочка SP Linux. Точка входа: обои, панель и док на каждом мониторе,
 // одно всплывающее окно на том мониторе, где его открыли.
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import qs.services
 import qs.panels
+import qs.login
 
 ShellRoot {
+    id: root
+    readonly property string focusedScreen: Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? ""
+    Component.onCompleted: Theme.active = true
+
     Variants {
         model: Quickshell.screens
 
@@ -17,22 +22,43 @@ ShellRoot {
 
             Wallpaper { screen: perScreen.modelData }
             Bar { screen: perScreen.modelData }
+            Dock { screen: perScreen.modelData }
 
-            // Окно создаётся при открытии и удаляется при закрытии, памяти зря не занимает
+            // Окна создаются при открытии и удаляются при закрытии, памяти зря не занимают
             LazyLoader {
                 active: Panels.current !== "" && Panels.screenName === perScreen.modelData.name
-
                 PopupLayer { screen: perScreen.modelData }
+            }
+            LazyLoader {
+                active: Notes.popups.length > 0 && root.focusedScreen === perScreen.modelData.name
+                Toasts { screen: perScreen.modelData }
             }
         }
     }
 
-    // Клавиша SUPER, назначена в hyprland.lua
+    LockScreen {}
+
+    // Клавиши назначены в hyprland.lua. SUPER срабатывает на отпускание,
+    // поэтому меню слушает released, остальные pressed.
     GlobalShortcut {
         appid: "sp"
         name: "launcher"
         description: "Меню программ"
-        // Клавиша срабатывает на отпускание, поэтому приходит только этот сигнал
-        onReleased: Panels.toggle("launcher", Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name)
+        onReleased: Panels.toggle("launcher", root.focusedScreen)
+    }
+    GlobalShortcut {
+        appid: "sp"
+        name: "lock"
+        description: "Заблокировать экран"
+        onPressed: { Panels.close(); Lock.lock(); }
+    }
+    Variants {
+        model: ["overview", "keys", "notifications", "control"]
+        GlobalShortcut {
+            required property string modelData
+            appid: "sp"
+            name: modelData
+            onPressed: Panels.toggle(modelData, root.focusedScreen)
+        }
     }
 }
