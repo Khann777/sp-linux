@@ -1,0 +1,5 @@
+#!/bin/sh
+# live-build кладёт в /etc/os-release копию файла Debian. Возвращаем обычную ссылку
+# на /usr/lib/os-release, где пакет sp-base держит имя SP Linux.
+set -e
+ln -sf ../usr/lib/os-release /etc/os-release

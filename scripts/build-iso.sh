@@ -41,6 +41,8 @@ mkdir -p /var/tmp/sp-iso
 cd /var/tmp/sp-iso
 lb clean
 find . -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
+# Готовая основа в кэше не учитывает изменения в auto/config
+rm -rf cache/bootstrap
 cp -a ~builder/src/iso/. .
 ~builder/src/scripts/build-packages.sh config/packages.chroot
 # Те же правила выбора версий, что и в готовой системе, нужны уже при сборке
