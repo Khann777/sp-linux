@@ -52,6 +52,15 @@ hl.config({
     ecosystem = { no_update_news = true, no_donation_nag = true },
 })
 
+-- Установщик: отдельное окно по центру, а не плитка рядом с другими программами
+hl.window_rule({
+    name = "installer",
+    match = { class = "io.calamares.calamares" },
+    float = true,
+    size = "940 640",
+    center = true,
+})
+
 -- Короткие анимации: видно, что куда делось, но ждать не приходится
 hl.curve("sp", { type = "bezier", points = { { 0.2, 0.9 }, { 0.3, 1 } } })
 hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "sp" })
