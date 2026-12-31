@@ -47,6 +47,8 @@ find . -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
 rm -rf cache/bootstrap
 cp -a ~builder/src/iso/. .
 ~builder/src/scripts/build-packages.sh config/packages.chroot
+# live-build ставит в образ всё, что лежит в этой папке, а Steam ставится по кнопке
+rm config/packages.chroot/sp-games_*.deb
 # Те же правила выбора версий, что и в готовой системе, нужны уже при сборке
 mkdir -p config/archives
 cp ~builder/src/packages/sp-base/files/sp-linux.pref config/archives/sp-build.pref.chroot
