@@ -101,8 +101,12 @@ Page {
         return item.on ? `hl.monitor({ output = "${item.name}", mode = "${item.mode}", position = "${item.x}x${item.y}", scale = ${item.scale}, transform = ${item.turn} })`
             : `hl.monitor({ output = "${item.name}", disabled = true })`;
     }
+    // Второй раз нужен из-за ошибки Hyprland 0.55: после первого панель и обои остаются на старом месте
+    function twice(args: var): void {
+        Quickshell.execDetached(["sh", "-c", 'hyprctl "$@"; sleep 0.5; hyprctl "$@"', "sh", ...args]);
+    }
     function tryIt(): void {
-        Quickshell.execDetached(["hyprctl", "eval", monitors.map(rule).join("; ")]);
+        twice(["eval", monitors.map(rule).join("; ")]);
         seconds = 15;
     }
     function keep(): void {
@@ -112,12 +116,12 @@ Page {
     }
     function giveUp(): void {
         seconds = 0;
-        Quickshell.execDetached(["hyprctl", "reload"]);
+        twice(["reload"]);
         again.start();
     }
     // Ушли из раздела, не ответив: значит, нет
-    Component.onDestruction: if (seconds > 0) Quickshell.execDetached(["hyprctl", "reload"])
-    Timer { id: again; interval: 1200; onTriggered: root.load() }
+    Component.onDestruction: if (seconds > 0) twice(["reload"])
+    Timer { id: again; interval: 1500; onTriggered: root.load() }
     Timer {
         running: root.seconds > 0
         interval: 1000
@@ -129,17 +133,6 @@ Page {
         path: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/sp-linux/monitors.conf`
         printErrors: false
         preload: false
-    }
-
-    Card {
-        visible: root.seconds > 0
-        title: "Всё хорошо видно?"
-        note: `Если не ответить, через ${root.seconds} с вернётся как было`
-        RowLayout {
-            spacing: 8
-            Button { label: "Оставить"; main: true; onClicked: root.keep() }
-            Button { label: "Вернуть"; onClicked: root.giveUp() }
-        }
     }
 
     // Схема: как экраны стоят на столе
@@ -246,10 +239,28 @@ Page {
         }
     }
 
-    RowLayout {
-        visible: root.changed && root.seconds === 0
-        spacing: 8
-        Button { label: "Попробовать"; main: true; onClicked: root.tryIt() }
-        Button { label: "Отмена"; onClicked: root.load() }
+    // Полоса внизу окна: видна всегда, даже если страница прокручена
+    Rectangle {
+        Component.onCompleted: parent = root
+        z: 1
+        visible: root.changed || root.seconds > 0
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 64
+        color: Theme.surface
+        MouseArea { anchors.fill: parent }
+        RowLayout {
+            anchors { fill: parent; leftMargin: 24; rightMargin: 24 }
+            spacing: 8
+            Label {
+                Layout.fillWidth: true
+                text: root.seconds > 0 ? `Всё хорошо видно? Если не ответить, через ${root.seconds} с вернётся как было` : "Изменения ещё не действуют"
+                wrapMode: Text.Wrap
+            }
+            Button { visible: root.seconds === 0; label: "Отмена"; onClicked: root.load() }
+            Button { visible: root.seconds === 0; label: "Попробовать"; main: true; onClicked: root.tryIt() }
+            Button { visible: root.seconds > 0; label: "Вернуть"; onClicked: root.giveUp() }
+            Button { visible: root.seconds > 0; label: "Оставить"; main: true; onClicked: root.keep() }
+        }
     }
+    Item { visible: root.changed; implicitHeight: 64 }
 }
