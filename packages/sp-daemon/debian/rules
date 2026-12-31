@@ -19,3 +19,8 @@ override_dh_auto_install:
 	install -Dm755 files/sp-try.hook debian/sp-daemon/usr/share/initramfs-tools/hooks/sp-try
 	install -Dm755 files/sp-try.premount debian/sp-daemon/usr/share/initramfs-tools/scripts/local-premount/sp-try
 	install -Dm755 files/42_sp-snapshots debian/sp-daemon/etc/grub.d/42_sp-snapshots
+
+# Обновлением занимается сама служба, поэтому во время своего обновления она не перезапускается.
+# Новая версия заработает со следующего запуска: без дела служба выходит через минуту.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade
