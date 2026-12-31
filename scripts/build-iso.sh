@@ -18,7 +18,7 @@ trap '"$ROOT/scripts/builder.sh" stop' EXIT
 
 log "Передаю исходники в виртуалку"
 builder_ssh 'rm -rf ~/iso-src ~/src && mkdir ~/src'
-tar -C "$ROOT" -cf - iso packages shell apps daemon branding scripts | builder_ssh 'tar -C ~/src -xf -'
+tar -C "$ROOT" -cf - iso packages shell apps daemon branding repo scripts | builder_ssh 'tar -C ~/src -xf -'
 
 log "Собираю ISO, журнал: out/build.log"
 mkdir -p "$OUT_DIR"

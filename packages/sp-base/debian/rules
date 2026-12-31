@@ -3,6 +3,7 @@
 	dh $@
 
 BRANDING = ../../branding
+REPO = ../../repo
 
 override_dh_auto_build:
 	rsvg-convert -w 1920 -h 1080 $(BRANDING)/grub.svg -o grub.png
@@ -10,6 +11,13 @@ override_dh_auto_build:
 override_dh_auto_install:
 	install -Dm644 $(BRANDING)/logo.svg debian/sp-base/usr/share/icons/hicolor/scalable/apps/sp-linux.svg
 	install -Dm644 grub.png debian/sp-base/usr/share/sp-linux/grub.png
+	# Свой источник обновлений, если для него уже есть адрес и открытый ключ
+	if [ -f $(REPO)/sp-linux.asc ] && [ -f $(REPO)/sp-linux.url ]; then \
+	  install -Dm644 $(REPO)/sp-linux.asc debian/sp-base/usr/share/keyrings/sp-linux.asc; \
+	  mkdir -p debian/sp-base/etc/apt/sources.list.d; \
+	  printf 'Types: deb\nURIs: %s\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By: /usr/share/keyrings/sp-linux.asc\n' \
+	    "$$(cat $(REPO)/sp-linux.url)" > debian/sp-base/etc/apt/sources.list.d/sp-linux.sources; \
+	fi
 
 override_dh_clean:
 	dh_clean grub.png

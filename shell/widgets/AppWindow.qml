@@ -17,7 +17,10 @@ FloatingWindow {
 
     // Закрыть можно в любой момент: действие службы от окна не зависит
     onClosed: Qt.quit()
-    Component.onCompleted: opened(Quickshell.env("SP_OPEN") ?? "")
+    Component.onCompleted: {
+        Quickshell.watchFiles = false;
+        opened(Quickshell.env("SP_OPEN") ?? "");
+    }
 
     IpcHandler {
         target: "app"

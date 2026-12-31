@@ -1,7 +1,7 @@
 # Горячие клавиши
 
-SUPER - клавиша с логотипом Windows. Назначены в `packages/sp-shell/files/hyprland.lua`.
-Та же подсказка в системе: **SUPER + /** (файл `shell/panels/KeysHelp.qml`).
+SUPER - клавиша с логотипом Windows. Список лежит в `packages/sp-shell/files/keys.conf`: из него берут клавиши Hyprland, подсказка и настройки.
+Подсказка в системе: **SUPER + /**. Поменять: Настройки, раздел «Клавиши».
 
 | Клавиши | Действие |
 |---|---|
@@ -10,6 +10,7 @@ SUPER - клавиша с логотипом Windows. Назначены в `pac
 | SUPER + Enter | терминал |
 | SUPER + B | браузер |
 | SUPER + E | файлы |
+| SUPER + I | настройки |
 | **Окна** | |
 | SUPER + Q | закрыть |
 | SUPER + F | на весь экран |

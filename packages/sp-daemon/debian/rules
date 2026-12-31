@@ -11,7 +11,7 @@ override_dh_auto_build:
 	cd ../../daemon && cargo build --release --locked
 
 override_dh_auto_test:
-	cd ../../daemon && cargo test --release --locked
+	cd ../../daemon && cargo test --locked
 
 override_dh_auto_install:
 	install -Dm755 $(CARGO_TARGET_DIR)/release/sp-daemon debian/sp-daemon/usr/libexec/sp-daemon
