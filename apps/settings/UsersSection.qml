@@ -81,8 +81,13 @@ Item {
                     visible: active
                     sourceComponent: ColumnLayout {
                         spacing: 8
-                        PasswordPair { id: pair }
+                        PasswordPair {
+                            id: pair
+                            Component.onCompleted: start()
+                            onAccepted: if (save.enabled) save.clicked()
+                        }
                         Button {
+                            id: save
                             label: "Сохранить пароль"
                             main: true
                             enabled: pair.good && !System.busy
@@ -107,9 +112,9 @@ Item {
                 id: form
                 title: "Новый пользователь"
                 property bool admin: false
-                Field { id: name; icon: "user"; placeholder: "Имя, например Анна" }
+                Field { id: name; icon: "user"; placeholder: "Имя, например Анна"; Component.onCompleted: input.forceActiveFocus() }
                 Field { id: login; placeholder: "Логин латинскими буквами, например anna" }
-                PasswordPair { id: pair }
+                PasswordPair { id: pair; onAccepted: if (add.enabled) add.clicked() }
                 SwitchRow {
                     label: "Администратор"
                     note: "Сможет ставить программы и менять систему"
@@ -119,6 +124,7 @@ Item {
                 RowLayout {
                     spacing: 8
                     Button {
+                        id: add
                         label: "Добавить"
                         main: true
                         enabled: pair.good && login.text !== "" && !System.busy
@@ -135,10 +141,12 @@ Item {
     component PasswordPair: ColumnLayout {
         readonly property string value: first.text
         readonly property bool good: first.text !== "" && first.text === second.text
+        signal accepted
+        function start() { first.input.forceActiveFocus(); }
         Layout.fillWidth: true
         spacing: 8
         Field { id: first; icon: "lock"; placeholder: "Новый пароль"; echoMode: TextInput.Password }
-        Field { id: second; icon: "lock"; placeholder: "Ещё раз"; echoMode: TextInput.Password }
+        Field { id: second; icon: "lock"; placeholder: "Ещё раз"; echoMode: TextInput.Password; onAccepted: if (parent.good) parent.accepted() }
         Label {
             visible: second.text !== "" && first.text !== second.text
             text: "Пароли не совпадают"
