@@ -299,19 +299,24 @@ fn debian_programs() -> Vec<Installed> {
     let owners = std::process::Command::new(args[0]).args(&args[1..]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
     let versions = crate::apt::installed();
     let mut seen = std::collections::HashSet::new();
-    visible.into_iter().filter_map(|(path, text)| {
+    let mut all: Vec<(String, Installed)> = visible.into_iter().filter_map(|(path, text)| {
         let package = owners.lines().find_map(|line| line.strip_suffix(&format!(": {path}")))?.split([',', ':']).next()?.to_string();
         // Части самой системы удалить нельзя, поэтому и не показываем
         if package.starts_with("sp-") || !seen.insert(package.clone()) { return None; }
-        Some(Installed {
+        Some((package.clone(), Installed {
             name: files::desktop_value(&text, "Name")?,
             version: versions.get(&package).cloned().unwrap_or_default(),
             icon: files::desktop_value(&text, "Icon").unwrap_or_default(),
             entry: path.rsplit('/').next()?.trim_end_matches(".desktop").into(),
             from: "debian",
             remove: serde_json::json!({ "do": "remove", "package": package }),
-        })
-    }).collect()
+        }))
+    }).collect();
+    let origins = crate::apt::origins(&all.iter().map(|(package, _)| package.as_str()).collect::<Vec<_>>());
+    for (package, item) in &mut all {
+        item.from = match origins.get(package) { None => "deb", Some(true) => "debian", Some(false) => "other" };
+    }
+    all.into_iter().map(|(_, item)| item).collect()
 }
 
 /// Выполнить и записать в личный журнал

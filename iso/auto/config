@@ -22,6 +22,7 @@ lb config noauto \
   --backports true \
   --apt-recommends false \
   --apt-indices false \
+  --apt-source-archives false \
   --firmware-chroot false \
   --firmware-binary false \
   --debian-installer none \

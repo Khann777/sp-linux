@@ -54,10 +54,10 @@ Page {
             visible: root.file?.kind === "archive"
             enabled: !System.busy
             label: "Просто распаковать"
-            onClicked: System.perform("Распаковываю", { do: "unpack", path: root.path }, ok => { if (ok) root.result = "Распаковано в новую папку рядом с архивом"; })
+            onClicked: System.perform("Распаковываю", { do: "unpack", path: root.path }, ok => { if (ok && root.file?.kind === "archive") root.result = "Распаковано в новую папку рядом с архивом"; })
         }
         Button {
-            visible: root.fits
+            visible: root.fits && root.result === ""
             enabled: !System.busy
             icon: "install"
             label: root.file?.installed ? "Обновить" : "Установить"
@@ -66,7 +66,7 @@ Page {
                 const file = root.file;
                 const action = file.kind === "deb" ? { do: "install-file", path: file.path, sha256: file.sha256 }
                     : { do: "file-install", path: file.path, sha256: file.sha256, name: file.name, program: root.program };
-                System.perform("Устанавливаю " + file.name, action, ok => { if (ok) root.result = `${file.name} установлена, она уже есть в меню программ`; });
+                System.perform("Устанавливаю " + file.name, action, ok => { if (ok && root.path === file.path) root.result = `Готово: ${file.name} теперь в меню программ`; });
             }
         }
     }

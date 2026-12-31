@@ -150,7 +150,7 @@ fn flathub_file() -> PathBuf {
 /// Собирает spctl от имени пользователя: программы Flathub ставятся ему лично.
 pub fn build_flathub() -> Res<()> {
     let base = home(".local/share/flatpak/appstream/flathub/x86_64/active");
-    let file = File::open(base.join("appstream.xml.gz")).map_err(|e| format!("Нет списка программ Flathub: {e}"))?;
+    let file = File::open(base.join("appstream.xml.gz")).map_err(|e| format!("Список Flathub не загрузился, пока видны только программы Debian ({e})"))?;
     let icons = base.join("icons/64x64");
     save(&flathub_file(), &read_flathub(BufReader::new(GzDecoder::new(file)), &language(), icons.to_str().unwrap_or(""))?)
 }

@@ -75,7 +75,7 @@ impl Daemon {
         let user = caller_name(connection, &sender).await?;
         action.check(&user).map_err(failed)?;
         if !allowed(connection, &sender, &action).await? {
-            return Err(failed("Действие не разрешено".into()));
+            return Err(failed("Отменено: согласия не было, ничего не изменилось".into()));
         }
         {
             let mut state = self.0.lock().unwrap();

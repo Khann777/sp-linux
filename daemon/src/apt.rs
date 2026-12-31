@@ -155,6 +155,23 @@ pub fn installed() -> HashMap<String, String> {
         .map(|(name, version)| (name.into(), version.into())).collect()
 }
 
+/// Из какого источника можно обновить пакет: Debian (true) или чужой (false).
+/// Пакета нет в ответе - его ставили из файла, обновлений не будет.
+pub fn origins(packages: &[&str]) -> HashMap<String, bool> {
+    if packages.is_empty() { return HashMap::new(); }
+    read_origins(&cmd::run(&[&["apt-cache", "madison"], packages].concat()).unwrap_or_default())
+}
+fn read_origins(text: &str) -> HashMap<String, bool> {
+    let mut found = HashMap::new();
+    for line in text.lines() {
+        let parts: Vec<&str> = line.split(" | ").map(str::trim).collect();
+        let [name, _version, source] = parts[..] else { continue };
+        let host = source.split("://").nth(1).and_then(|rest| rest.split(['/', ' ', ':']).next()).unwrap_or("");
+        *found.entry(name.to_string()).or_insert(false) |= host == "debian.org" || host.ends_with(".debian.org");
+    }
+    found
+}
+
 /// Поле из описания пакета
 pub fn field(text: &str, name: &str) -> String {
     text.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix(": ")).unwrap_or("").trim().into()
@@ -175,6 +192,15 @@ mod tests {
         assert!(plan.reboot);
         assert!(refuse_dangerous(&plan).is_ok());
         assert!(refuse_dangerous(&parse("Remv sp-shell [0.3]")).is_err());
+    }
+
+    #[test]
+    fn origin_of_package() {
+        let found = read_origins("firefox-esr | 153.9 | http://security.debian.org trixie-security/main amd64 Packages\n\
+            chrome |  1.0 | https://dl.example.com/linux stable/main amd64 Packages\n\
+            fake | 1 | http://debian.org.example.com/x stable/main amd64 Packages\n");
+        assert_eq!((found["firefox-esr"], found["chrome"], found["fake"]), (true, false, false));
+        assert!(!found.contains_key("evil"));
     }
 
     #[test]
