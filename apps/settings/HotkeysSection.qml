@@ -102,6 +102,7 @@ Page {
         if (recording === "")
             return;
         recording = "";
+        problem = "";
         submap("reset");
     }
     Component.onDestruction: stop()
@@ -127,7 +128,6 @@ Page {
                 root.problem = `${Hotkeys.show(combo)} уже занято: ${other?.title ?? "столы и окна"}`;
             else {
                 Hotkeys.change(root.recording, combo);
-                root.problem = "";
                 root.stop();
             }
         }

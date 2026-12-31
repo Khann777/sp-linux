@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Папки «Документы», «Загрузки» и другие
+Comment=Создаёт их при первом входе и сразу завершается
+Icon=folder
+Exec=xdg-user-dirs-update
+NoDisplay=true

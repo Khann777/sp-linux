@@ -68,8 +68,10 @@ fn flatpak(args: &[&str], progress: Progress) -> Res<()> {
         let line = line.trim();
         if !line.is_empty() {
             last = line.into();
-            let text = line.replace("Installing", "Устанавливаю").replace("Updating", "Обновляю").replace("Uninstalling", "Удаляю");
-            progress(None, &text);
+            let what = if line.contains("runtime/") { "общие библиотеки" } else { "программу" };
+            let text = [("Installing", "Скачиваю"), ("Updating", "Обновляю"), ("Uninstalling", "Удаляю")].iter()
+                .find(|(word, _)| line.starts_with(word)).map(|(_, action)| format!("{action} {what}"));
+            if let Some(text) = text { progress(None, &text); }
         }
     }).map_err(|error| if last.starts_with("error") || last.starts_with("Error") { last.clone() } else { format!("{error}. Проверьте интернет") })
 }

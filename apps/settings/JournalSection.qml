@@ -8,8 +8,9 @@ Item {
     id: root
     anchors.fill: parent
     property var entries: []
+    property bool loaded: false
 
-    function load(): void { System.ask(["journal"], result => entries = result.error ? [] : result); }
+    function load(): void { System.ask(["journal"], result => { entries = result.error ? [] : result; loaded = true; }); }
     Component.onCompleted: load()
     Connections {
         target: System
@@ -19,7 +20,7 @@ Item {
     Page {
         title: "Журнал"
         Card {
-            note: root.entries.length === 0 ? "Пока ничего не менялось" : "Все изменения системы через настройки и SP Install. Команды из терминала сюда не попадают"
+            note: !root.loaded ? "Читаю журнал" : root.entries.length === 0 ? "Пока ничего не менялось" : "Все изменения системы через настройки и SP Install. Команды из терминала сюда не попадают"
             Repeater {
                 model: root.entries
                 RowLayout {

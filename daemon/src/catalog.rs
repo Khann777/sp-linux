@@ -67,7 +67,8 @@ fn plain(html: &str) -> String {
         rest = tail;
     }
     text += rest;
-    text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").trim().into()
+    [("&lt;", "<"), ("&gt;", ">"), ("&apos;", "'"), ("&#39;", "'"), ("&quot;", "\""), ("&nbsp;", " "), ("&amp;", "&")]
+        .iter().fold(text, |text, (code, sign)| text.replace(code, sign)).trim().into()
 }
 
 pub fn common_id(id: &str) -> String {
@@ -192,6 +193,8 @@ fn read_flathub(reader: impl BufRead, lang: &str, icons: &str) -> Res<Vec<App>> 
                 if lang_here.is_none() || mine {
                     match (parent, name.as_str()) {
                         ("component", "id") => app.id = value,
+                        // Точный адрес: app/org.telegram.desktop/x86_64/stable
+                        ("component", "bundle") => app.package = value.split('/').nth(1).unwrap_or("").into(),
                         ("component", "name") => {
                             if !mine { app.words += &format!(" {value}"); }
                             if mine || !own[0] { app.name = value; }
@@ -204,8 +207,7 @@ fn read_flathub(reader: impl BufRead, lang: &str, icons: &str) -> Res<Vec<App>> 
                         _ => {}
                     }
                 }
-                if name == "component" && desktop && !app.id.is_empty() {
-                    app.package = app.id.trim_end_matches(".desktop").into();
+                if name == "component" && desktop && !app.id.is_empty() && !app.package.is_empty() {
                     app.icon = format!("{icons}/{}.png", app.package);
                     app.id = common_id(&app.id);
                     app.description = description[!description[1].is_empty() as usize].trim().into();
@@ -322,7 +324,7 @@ mod tests {
     use super::*;
 
     const DEBIAN: &str = "---\nFile: DEP-11\nVersion: '1.0'\n---\nType: desktop-application\nID: org.gimp.GIMP\nPackage: gimp\nName:\n  C: GIMP\n  ru: Редактор GIMP\nSummary:\n  C: Edit images\n  ru: Правка картинок\nDescription:\n  C: >-\n    <p>One</p>\n\n    <ul>\n      <li>two</li></ul>\nKeywords:\n  C: [photo]\nIcon:\n  cached:\n  - name: gimp_gimp.png\n    width: 64\n    height: 64\n---\nType: addon\nID: x\nPackage: x\n";
-    const FLATHUB: &str = r#"<components><component type="desktop-application"><id>org.gimp.GIMP</id><name>GIMP</name><name xml:lang="ru">Гимп</name><name xml:lang="de">GIMPE</name><summary>Edit</summary><description><p>Hi</p><p xml:lang="ru">Привет</p></description><releases><release version="3.2" timestamp="1"/><release version="3.0" timestamp="0"/></releases></component><component type="addon"><id>a</id></component></components>"#;
+    const FLATHUB: &str = r#"<components><component type="desktop-application"><id>org.gimp.GIMP</id><name>GIMP</name><name xml:lang="ru">Гимп</name><name xml:lang="de">GIMPE</name><summary>Edit</summary><description><p>Hi</p><p xml:lang="ru">Привет</p></description><releases><release version="3.2" timestamp="1"/><release version="3.0" timestamp="0"/></releases><bundle type="flatpak">app/org.gimp.desktop/x86_64/stable</bundle></component><component type="addon"><id>a</id></component></components>"#;
 
     #[test]
     fn both_sources_become_one_app() {
@@ -334,6 +336,7 @@ mod tests {
 
         let flathub = read_flathub(FLATHUB.as_bytes(), "ru", "/i").unwrap();
         assert_eq!(flathub.len(), 1);
+        assert_eq!((flathub[0].package.as_str(), flathub[0].icon.rsplit('/').next()), ("org.gimp.desktop", Some("org.gimp.desktop.png")));
         assert_eq!((flathub[0].name.as_str(), flathub[0].version.as_str(), flathub[0].description.as_str()), ("Гимп", "3.2", "Привет"));
 
         let found = merge(debian, flathub, " Gimp ", 10, &HashMap::from([("gimp".into(), "3".into())]));

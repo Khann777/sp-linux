@@ -58,7 +58,14 @@ fn collect(system: BTreeMap<String, String>, own: BTreeMap<String, String>) -> V
 }
 
 pub fn list() -> Vec<Item> {
-    collect(read(Path::new(SYSTEM)), read(&personal()))
+    let mut all = collect(read(Path::new(SYSTEM)), read(&personal()));
+    // Для программ с непонятными английскими названиями у нас есть свои
+    for item in all.iter_mut().filter(|item| !item.own) {
+        let Ok(text) = fs::read_to_string(format!("/usr/share/sp-linux/applications/{}.desktop", item.id)) else { continue };
+        let ours = |key, old: &String| desktop_value(&text, key).unwrap_or_else(|| old.clone());
+        (item.name, item.comment, item.icon) = (ours("Name", &item.name), ours("Comment", &item.comment), ours("Icon", &item.icon));
+    }
+    all
 }
 
 fn file(id: &str) -> Res<PathBuf> {
