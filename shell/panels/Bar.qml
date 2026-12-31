@@ -5,7 +5,8 @@ import QtQuick
 import qs.services
 import qs.widgets
 
-// Верхняя панель: меню и столы слева, часы в центре, состояние системы справа
+// Верхняя панель: столы слева, часы в центре, уведомления и пункт управления справа.
+// Программы живут в доке (Dock.qml).
 PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
@@ -14,6 +15,10 @@ PanelWindow {
     WlrLayershell.namespace: "sp-bar"
 
     readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var workspace: monitor?.activeWorkspace ?? null
+
+    // Маленький экран или крупный масштаб: оставляем часы без даты и кнопку без подписи
+    readonly property bool narrow: width < 900
 
     function toggle(name: string): void {
         Panels.toggle(name, screen.name);
@@ -32,32 +37,48 @@ PanelWindow {
             onClicked: bar.toggle("launcher")
         }
 
-        // Только столы этого монитора, без скрытых (у них отрицательный номер)
+        // Занятые столы этого монитора и тот, что открыт сейчас. Все семь видны в обзоре.
+        // Скрытые столы Hyprland имеют отрицательный номер.
         Repeater {
-            model: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === bar.monitor)
+            model: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === bar.monitor).sort((a, b) => a.id - b.id)
 
             Clickable {
-                id: workspace
+                id: desk
                 required property var modelData
                 implicitHeight: Theme.barHeight - 8
                 implicitWidth: implicitHeight
                 color: modelData.active ? Theme.accent : hovered ? Theme.hover : "transparent"
-                onClicked: modelData.activate()
+                // Рамка: стол пришёл с отключённого монитора и вернётся на него
+                border.width: Desks.isGuest(modelData, bar.monitor) ? 1 : 0
+                border.color: Theme.dim
+                onClicked: modelData.active ? bar.toggle("overview") : Desks.open(modelData.id)
+                onWheel: steps => Desks.step(steps > 0 ? -1 : 1)
 
                 Label {
                     anchors.centerIn: parent
-                    text: workspace.modelData.id
-                    color: workspace.modelData.active ? Theme.accentText : workspace.modelData.urgent ? Theme.danger : Theme.dim
+                    text: Desks.number(desk.modelData)
+                    color: desk.modelData.active ? Theme.accentText : desk.modelData.urgent ? Theme.danger : Theme.dim
                     font.weight: Font.DemiBold
                 }
             }
+        }
+
+        BarButton {
+            icon: "desks"
+            active: bar.isOpen("overview")
+            onClicked: bar.toggle("overview")
+        }
+        // Как стоят окна на этом столе: обычные или плитка
+        BarButton {
+            icon: Desks.isFree(bar.workspace) ? "free" : "tile"
+            onClicked: Desks.toggleMode(bar.monitor)
         }
     }
 
     Label {
         anchors.centerIn: parent
         // Язык интерфейса, а не региональный формат: они могут отличаться
-        text: Qt.locale(Quickshell.env("LANG") ?? "").toString(clock.date, "ddd, d MMMM   HH:mm")
+        text: Qt.locale(Quickshell.env("LANG") ?? "").toString(clock.date, bar.narrow ? "HH:mm" : "ddd, d MMMM   HH:mm")
         font.weight: Font.DemiBold
 
         SystemClock {
@@ -73,7 +94,7 @@ PanelWindow {
         BarButton {
             visible: Apps.installer !== null
             icon: "install"
-            label: "Установить"
+            label: bar.narrow ? "" : "Установить"
             onClicked: Apps.launch(Apps.installer)
         }
         BarButton {
@@ -82,20 +103,27 @@ PanelWindow {
             onClicked: Keyboard.next()
         }
         BarButton {
-            icon: Net.icon
-            active: bar.isOpen("network")
-            onClicked: bar.toggle("network")
+            icon: Settings.quiet ? "bell-off" : "bell"
+            label: Notes.all.length > 0 ? String(Notes.all.length) : ""
+            active: bar.isOpen("notifications")
+            onClicked: bar.toggle("notifications")
         }
-        BarButton {
-            icon: Audio.icon
-            active: bar.isOpen("sound")
-            onClicked: bar.toggle("sound")
+        // Пункт управления: звук, сеть, тема, питание
+        Clickable {
+            implicitHeight: Theme.barHeight - 8
+            implicitWidth: states.implicitWidth + 20
+            active: bar.isOpen("control")
+            onClicked: bar.toggle("control")
             onWheel: steps => Audio.setVolume(Audio.volume + steps * 0.05)
-        }
-        BarButton {
-            icon: "power"
-            active: bar.isOpen("power")
-            onClicked: bar.toggle("power")
+
+            Row {
+                id: states
+                anchors.centerIn: parent
+                spacing: 10
+                Icon { name: Net.icon }
+                Icon { name: Audio.icon }
+                Icon { name: "power" }
+            }
         }
     }
 }

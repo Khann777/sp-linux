@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import qs.services
@@ -33,7 +32,7 @@ ColumnLayout {
         id: list
         Layout.fillWidth: true
         Layout.fillHeight: true
-        implicitHeight: 440
+        implicitHeight: Math.min(count, 9) * 48
         clip: true
         model: root.results
         boundsBehavior: Flickable.StopAtBounds
@@ -43,9 +42,8 @@ ColumnLayout {
             id: row
             required property var modelData
             required property int index
-            readonly property string iconPath: modelData.icon.startsWith("/") ? modelData.icon : Quickshell.iconPath(modelData.icon, true)
             width: ListView.view.width
-            height: 44
+            height: 48
             active: ListView.isCurrentItem
             onClicked: root.launch(modelData)
 
@@ -54,12 +52,9 @@ ColumnLayout {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 spacing: 12
-                Image {
-                    source: row.iconPath || Qt.resolvedUrl("../icons/app.svg")
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                    sourceSize: Qt.size(52, 52)
-                    asynchronous: true
+                AppIcon {
+                    entry: row.modelData
+                    size: 28
                 }
                 Label {
                     Layout.fillWidth: true

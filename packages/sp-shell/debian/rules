@@ -6,6 +6,7 @@
 override_dh_auto_install:
 	mkdir -p debian/sp-shell/usr/share/sp-shell
 	cp -rL ../../shell/. debian/sp-shell/usr/share/sp-shell/
+	install -Dm644 files/sp-lock.pam debian/sp-shell/etc/pam.d/sp-lock
 
 # Юниты пользователя запускает сама сессия, включать их не нужно
 override_dh_installsystemduser:

@@ -11,5 +11,10 @@ export XDG_CONFIG_DIRS="/etc/xdg/sp-linux:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export XDG_DATA_DIRS="/usr/share/sp-linux:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export QT_QPA_PLATFORM="wayland;xcb"
 
+# Здесь оболочка хранит тему и закреплённые программы
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/sp-linux"
+# Состояние прошлого сеанса: столы и блокировка
+rm -f "$XDG_RUNTIME_DIR/sp-desks" "$XDG_RUNTIME_DIR/sp-lock"
+
 xdg-user-dirs-update
 exec systemd-cat -t sp-session start-hyprland -- --config /usr/share/sp-linux/hyprland.lua

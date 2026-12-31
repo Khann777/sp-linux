@@ -1,0 +1,10 @@
+#!/bin/sh
+# Экран входа. Запускает greetd, смотри /etc/sp-linux/greetd.toml.
+# Если графический экран не заработал, открывается простой текстовый: войти можно всегда.
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+ok="$XDG_RUNTIME_DIR/sp-greeter-ok"
+rm -f "$ok"
+systemd-cat -t sp-greeter start-hyprland -- --config /usr/share/sp-linux/greeter.lua
+[ -e "$ok" ] && exit 0
+exec tuigreet --time --remember --asterisks --greeting 'SP Linux' --cmd sp-session

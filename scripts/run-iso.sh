@@ -3,15 +3,18 @@
 #   run-iso.sh [файл.iso]   без файла берётся самый новый ISO из out/
 #   --bios                  старый способ загрузки вместо UEFI
 #   --fresh                 начать с чистого виртуального диска
+#   --mouse                 обычная мышь: окно виртуалки её захватывает (отпустить: Ctrl+Alt+G),
+#                           зато работает перетаскивание в обзоре столов
 #   --test ПАПКА            для test-iso.py: без окна, отдельный временный диск
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
-FIRMWARE=uefi FRESH=no ISO='' TEST_DIR=''
+FIRMWARE=uefi FRESH=no ISO='' TEST_DIR='' POINTER=usb-tablet
 while [ $# -gt 0 ]; do
   case "$1" in
     --bios) FIRMWARE=bios ;;
     --fresh) FRESH=yes ;;
+    --mouse) POINTER=usb-mouse ;;
     --test) TEST_DIR="${2:?нужна папка}"; shift ;;
     -*) die "неизвестный параметр: $1" ;;
     *) ISO="$1" ;;
@@ -47,4 +50,4 @@ exec qemu-system-x86_64 -name sp-test -machine q35 "${ACCEL[@]}" \
   -smp "${SP_CPUS:-4}" -m "${SP_TEST_RAM:-4G}" "${FW[@]}" \
   -cdrom "$ISO" -boot order=d,menu=on \
   -drive "file=$DISK_DIR/test.qcow2,if=virtio,format=qcow2" \
-  -nic user,model=virtio-net-pci -device virtio-vga -usb -device usb-tablet "${OUTPUT[@]}"
+  -nic user,model=virtio-net-pci -device virtio-vga -usb -device "$POINTER" "${OUTPUT[@]}"

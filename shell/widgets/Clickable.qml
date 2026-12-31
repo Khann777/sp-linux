@@ -6,7 +6,10 @@ Rectangle {
     id: root
     property bool active: false
     readonly property alias hovered: mouse.containsMouse
+    property alias buttons: mouse.acceptedButtons
     signal clicked
+    // То же нажатие, но с номером кнопки мыши
+    signal pressed(int which)
     signal wheel(real steps)
 
     radius: Theme.radius - 2
@@ -17,7 +20,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: event => { root.clicked(); root.pressed(event.button); }
         onWheel: event => root.wheel(event.angleDelta.y / 120)
     }
 }

@@ -11,6 +11,13 @@ Singleton {
     // Есть только в живой системе с флешки, после установки исчезает
     readonly property var installer: DesktopEntries.applications.values.find(entry => entry.id === "sp-install") ?? null
 
+    // Программа по её имени или по имени окна. Список ярлыков читается не сразу и
+    // меняется при установке программ, поэтому обращаемся к нему явно: тогда QML
+    // пересчитает всё, что зависит от этой функции.
+    function find(name: string): var {
+        return DesktopEntries.applications.values.length > 0 && name ? DesktopEntries.heuristicLookup(name) : null;
+    }
+
     function search(text: string): var {
         const query = text.trim().toLowerCase();
         if (query === "")

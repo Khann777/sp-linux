@@ -17,6 +17,7 @@ sudo dnf install qemu-system-x86 qemu-img edk2-ovmf openssh-clients curl python3
 | `scripts/build-iso.sh --run` | собирает ISO и сразу запускает его |
 | `scripts/build-iso.sh` | только собирает, результат в `out/` |
 | `scripts/run-iso.sh` | запускает последний ISO в виртуалке |
+| `scripts/run-iso.sh --mouse` | то же, но с обычной мышью. Нужна, чтобы проверить перетаскивание окон в обзоре: с мышью-планшетом, которую виртуалки дают по умолчанию, Hyprland не сообщает программам о движении при нажатой кнопке |
 | `scripts/test-iso.py` | сам проверяет, что ISO загрузился (добавь `--bios` для старого способа загрузки) |
 | `scripts/builder.sh ssh` | заходит в сборочную виртуалку, если она запущена |
 | `scripts/builder.sh delete` | удаляет её диск, следующая сборка создаст новый |
