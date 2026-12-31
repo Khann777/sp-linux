@@ -30,7 +30,9 @@ local function settings()
 end
 
 -- Свойства окна игры. Правила включаются по метке и только те, что выбраны
-hl.window_rule({ name = "sp-game", match = { tag = TAG }, content = "game", no_anim = true, rounding = 0, border_size = 0, idle_inhibit = "fullscreen" })
+hl.window_rule({ name = "sp-game", match = { tag = TAG }, no_anim = true, rounding = 0, border_size = 0, idle_inhibit = "fullscreen" })
+-- Вид содержимого Hyprland принимает только до появления окна, метки тогда ещё нет
+hl.window_rule({ name = "sp-game-content", match = { class = "^(steam_app_[0-9]+|gamescope)$" }, content = "game" })
 local confine = hl.window_rule({ name = "sp-game-confine", match = { tag = TAG }, confine_pointer = true })
 local tearing = hl.window_rule({ name = "sp-game-tearing", match = { tag = TAG }, immediate = true })
 
@@ -75,7 +77,8 @@ local function refresh(closing)
     hl.config({
         -- 2: клавиатура остаётся у игры, пока не щёлкнули в другом окне
         input = { follow_mouse = playing and 2 or 1 },
-        misc = { vrr = playing and chosen.vrr == "on" and 3 or 0 },
+        -- 2: только для окон на весь экран
+        misc = { vrr = playing and chosen.vrr == "on" and 2 or 0 },
         general = { allow_tearing = playing and chosen.tearing == "on" },
     })
     local text = playing and monitor or ""

@@ -295,6 +295,10 @@ pub fn install(progress: Progress) -> Res<()> {
         cmd::run(&["dpkg", "--add-architecture", "i386"])?;
     }
     apt::refresh(progress)?;
+    // Пакет лежит в источнике SP Linux, а не Debian: объясняем понятнее, чем APT
+    if cmd::run(&["apt-cache", "show", "sp-games"]).is_err() {
+        return Err("В источнике обновлений SP Linux нет пакета sp-games. Проверьте интернет и попробуйте ещё раз".into());
+    }
     apt::install("sp-games", progress)
 }
 

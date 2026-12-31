@@ -60,9 +60,9 @@ Item {
             }
         }
         Card {
-            title: "Что уже готово"
+            title: root.state?.steam === "missing" ? "Что вы получите" : "Что уже готово"
             Repeater {
-                model: ["Proton: игры для Windows запускаются без настройки, нужную версию Steam скачает сам", "Свежий видеодрайвер Mesa, в том числе для 32-битных игр", "Геймпады и рули: права на них уже настроены"]
+                model: ["Proton: игры для Windows запускаются без настройки, нужную версию Steam скачает сам", "Свежий видеодрайвер Mesa, в том числе для 32-битных игр", "Геймпады и рули: права на них настраиваются сами"]
                 Label { required property string modelData; Layout.fillWidth: true; text: "• " + modelData; wrapMode: Text.Wrap; elide: Text.ElideNone }
             }
         }
