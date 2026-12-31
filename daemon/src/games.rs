@@ -241,7 +241,21 @@ fn start(args: &[&str]) -> Res<()> {
         .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().map(drop).map_err(|e| format!("Steam не запустился: {e}"))
 }
 
+/// Пока один закрывает Steam или меняет настройки, второй ждёт. Замок снимается сам вместе с файлом
+fn lock() -> Res<fs::File> {
+    let fail = |e: std::io::Error| format!("Не удалось начать работу со Steam: {e}");
+    let folder = std::env::var("XDG_RUNTIME_DIR").map_err(|_| "Нет папки сеанса")?;
+    let file = fs::File::create(Path::new(&folder).join("sp-steam.lock")).map_err(fail)?;
+    rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive).map_err(|e| fail(e.into()))?;
+    Ok(file)
+}
+
 pub fn stop(progress: Progress) -> Res<()> {
+    let _lock = lock()?;
+    close(progress)
+}
+
+fn close(progress: Progress) -> Res<()> {
     if !playing().is_empty() { return Err("Сначала закройте игру: вместе со Steam закроется и она".into()); }
     if !running() { return Ok(()); }
     progress(None, "Закрываю Steam");
@@ -267,14 +281,16 @@ pub struct Choice {
 pub fn change(id: &str, new: &Choice, old: &Choice, progress: Progress) -> Res<()> {
     check_id(id)?;
     if new.options.chars().any(char::is_control) || new.options.len() > 2000 { return Err("Параметры запуска: одна строка, без лишних знаков".into()); }
+    let _lock = lock()?;
     let root = root(&home()).ok_or("Steam ещё ни разу не запускали")?;
     if !new.proton.is_empty() && new.proton != old.proton && !tools(&root).iter().any(|tool| tool.id == new.proton) { return Err("Такой версии Proton нет".into()); }
     let was = running();
-    stop(progress)?;
+    close(progress)?;
     let result = write_choice(&root, id, new, old);
     if was {
         progress(None, "Открываю Steam");
-        start(&["-silent"])?;
+        // Не открылся: настройки всё равно сохранены, об этом и сообщаем
+        let _ = start(&["-silent"]);
     }
     result
 }
@@ -283,6 +299,7 @@ fn write_choice(root: &Path, id: &str, new: &Choice, old: &Choice) -> Res<()> {
     let shared_path = root.join("config/config.vdf");
     let own_path = personal(root).ok_or("Сначала войдите в Steam")?;
     let (mut shared, mut own) = (read(&shared_path)?, read(&own_path)?);
+    let before = shared.clone();
     let tool: Vec<&str> = [TOOLS, &[id]].concat();
     let options: Vec<&str> = [APPS, &[id, "LaunchOptions"]].concat();
     // Пока окно было открыто, настройку могли поменять в самом Steam
@@ -297,22 +314,41 @@ fn write_choice(root: &Path, id: &str, new: &Choice, old: &Choice) -> Res<()> {
     }
     if new.options != now.options {
         own.set(&options, (!new.options.is_empty()).then(|| Node::Text(new.options.clone())));
-        replace(&own_path, &own)?;
+        // Либо меняется всё, либо ничего
+        if let Err(error) = replace(&own_path, &own) {
+            if shared != before { replace(&shared_path, &before)?; }
+            return Err(error);
+        }
     }
     Ok(())
 }
 
 pub fn play(id: &str) -> Res<()> {
     check_id(id)?;
+    let _lock = lock()?;
     // Окно самого Steam при этом не открывается
     start(&["-silent", &format!("steam://rungameid/{id}")])
 }
 
 /// Steam и 32-битные библиотеки. Нужен после обновления с версии, где игр ещё не было.
 pub fn install(progress: Progress) -> Res<()> {
-    if !cmd::run(&["dpkg", "--print-foreign-architectures"])?.lines().any(|line| line == "i386") {
-        cmd::run(&["dpkg", "--add-architecture", "i386"])?;
-    }
+    let added = !cmd::run(&["dpkg", "--print-foreign-architectures"])?.lines().any(|line| line == "i386");
+    if added { cmd::run(&["dpkg", "--add-architecture", "i386"])?; }
+    let result = install_package(progress);
+    // Не вышло: возвращаем как было. Если 32-битные пакеты уже встали, dpkg откажет, и это верно
+    if added && result.is_err() { let _ = cmd::run(&["dpkg", "--remove-architecture", "i386"]); }
+    result
+}
+
+/// После удаления Steam наш ярлык в домашней папке ведёт в никуда. Чужой не трогаем
+pub fn forget_shortcut() {
+    let data = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home().join(".local/share"));
+    let path = data.join("applications/steam.desktop");
+    let ours = fs::read_to_string(&path).is_ok_and(|text| text.lines().any(|line| line == "Exec=sp-steam %U"));
+    if ours && !Path::new("/usr/bin/sp-steam").exists() { let _ = fs::remove_file(path); }
+}
+
+fn install_package(progress: Progress) -> Res<()> {
     apt::refresh(progress)?;
     // Пакет лежит в источнике SP Linux, а не Debian: объясняем понятнее, чем APT
     if cmd::run(&["apt-cache", "show", "sp-games"]).is_err() {
@@ -389,6 +425,17 @@ mod tests {
         write_choice(&steam.0, "570", &choice("", ""), &new).unwrap();
         assert_eq!(games(&steam.0)[0].options, "");
         assert!(!fs::read_to_string(steam.0.join("config/config.vdf")).unwrap().contains("570"));
+    }
+
+    #[test]
+    fn half_of_a_choice_is_not_left() {
+        let steam = steam();
+        let own = steam.0.join("userdata/2/config/localconfig.vdf");
+        // На месте запасной копии папка: второй файл заменить не выйдет
+        fs::create_dir(own.with_extension("vdf.sp-backup")).unwrap();
+        assert!(write_choice(&steam.0, "570", &choice("proton_11", "-x"), &choice("", "-novid")).is_err());
+        let all = games(&steam.0);
+        assert_eq!((all[0].proton.as_str(), all[0].options.as_str()), ("", "-novid"));
     }
 
     #[test]

@@ -61,7 +61,9 @@ fn ask_daemon(action: &Action) -> Res<()> {
 fn perform(text: &str) -> Res<()> {
     if let Ok(action) = serde_json::from_str::<Local>(text) { return local::perform(&action, &show); }
     let action: Action = serde_json::from_str(text).map_err(|_| "Такого действия нет".to_string())?;
-    ask_daemon(&action)
+    ask_daemon(&action)?;
+    if matches!(&action, Action::Remove { package } if package == "sp-games") { games::forget_shortcut(); }
+    Ok(())
 }
 
 fn refresh(only_old: bool) -> Res<()> {

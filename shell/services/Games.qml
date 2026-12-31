@@ -14,12 +14,24 @@ Singleton {
 
     readonly property var basic: ({ mode: "on", monitor: "", confine: "off", vrr: "off", tearing: "off", fps: "off", place: "top-left", hidden: "off" })
     property var values: basic
+    property bool failed: false
 
     function change(key: string, value: string): void {
-        const next = Object.assign({}, values);
+        // Другое окно могло поменять соседнюю настройку, а за файлом, которого при запуске
+        // ещё не было, никто не следит: перечитываем
+        file.reload();
+        file.waitForJob();
+        read();
+        const before = values, next = Object.assign({}, values);
         next[key] = value;
         values = next;
+        failed = false;
         file.setText("# Настройки игр SP Linux, раздел «Игры»\n" + Object.entries(next).map(([key, value]) => `${key} = ${value}\n`).join(""));
+        if (failed) {
+            values = before;
+            System.error = "Не удалось сохранить настройки игр. Проверьте, есть ли место на диске";
+            return;
+        }
         if (["fps", "place", "hidden"].includes(key))
             writeFps();
         else
@@ -27,7 +39,6 @@ Singleton {
     }
     // Клавиша в игре: спрятать или вернуть, не выключая
     function toggleFps(): void {
-        // За файлом, которого при запуске ещё не было, никто не следит: перечитываем
         file.reload();
         file.waitForJob();
         read();
@@ -60,6 +71,7 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.read()
+        onSaveFailed: root.failed = true
     }
     FileView {
         id: fps

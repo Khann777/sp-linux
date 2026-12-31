@@ -13,7 +13,7 @@
 games = {}
 
 local TAG = "sp_game"
-local state_path = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/sp-game"
+local state_path = os.getenv("XDG_RUNTIME_DIR") .. "/sp-game"
 
 local function settings()
     local found = { mode = "on", monitor = "" }
@@ -30,7 +30,7 @@ local function settings()
 end
 
 -- Свойства окна игры. Правила включаются по метке и только те, что выбраны
-hl.window_rule({ name = "sp-game", match = { tag = TAG }, no_anim = true, rounding = 0, border_size = 0, idle_inhibit = "fullscreen" })
+local look = hl.window_rule({ name = "sp-game", match = { tag = TAG }, no_anim = true, rounding = 0, border_size = 0, idle_inhibit = "fullscreen" })
 -- Вид содержимого Hyprland принимает только до появления окна, метки тогда ещё нет
 hl.window_rule({ name = "sp-game-content", match = { class = "^(steam_app_[0-9]+|gamescope)$" }, content = "game" })
 local confine = hl.window_rule({ name = "sp-game-confine", match = { tag = TAG }, confine_pointer = true })
@@ -44,7 +44,8 @@ local function has_tag(window)
     end
     return false
 end
-games.is = has_tag
+-- Метка остаётся и при выключенном режиме: включат снова, и игра уже известна
+function games.is(window) return settings().mode == "on" and has_tag(window) end
 
 -- Steam передаёт каждой игре её номер в переменной SteamAppId. Так узнаём и игры
 -- для Linux, у которых имя окна может быть любым.
@@ -72,6 +73,7 @@ local function refresh(closing)
     end
     local chosen = settings()
     local playing = monitor ~= nil and chosen.mode == "on"
+    look:set_enabled(chosen.mode == "on")
     confine:set_enabled(playing and chosen.confine == "on")
     tearing:set_enabled(playing and chosen.tearing == "on")
     hl.config({
@@ -94,9 +96,10 @@ games.refresh = refresh
 
 -- Новое окно. Ответ true: это игра, размерами окон на столе она не управляется
 function games.adopt(window)
-    if has_tag(window) then return true end
     local chosen = settings()
-    if chosen.mode ~= "on" or not detect(window) then return false end
+    if chosen.mode ~= "on" then return false end
+    if has_tag(window) then return true end
+    if not detect(window) then return false end
     hl.dispatch(hl.dsp.window.tag({ tag = "+" .. TAG, window = window }))
     local monitor = chosen.monitor ~= "" and hl.get_monitor(chosen.monitor) or window.monitor
     if monitor then

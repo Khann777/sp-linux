@@ -9,10 +9,12 @@ Item {
     anchors.fill: parent
     property var state: null
     property string chosen: ""
+    property string failure: ""
     readonly property var game: state?.games.find(item => item.id === chosen) ?? null
 
     function load(): void {
         System.ask(["games"], result => {
+            failure = result.error ?? "";
             // Одинаковый ответ не трогаем: иначе плитки мигали бы при каждой проверке
             if (!result.error && JSON.stringify(result) !== JSON.stringify(state))
                 state = result;
@@ -40,6 +42,13 @@ Item {
     function play(game: var): void {
         System.ask(["games", "play", game.id], result => { if (result.error) System.error = result.error; });
         soon.restart();
+    }
+
+    // Ответа ещё не было ни разу. Таймер выше спрашивает снова сам
+    Page {
+        visible: root.state === null && root.failure !== ""
+        title: "Игры"
+        Card { title: "Не удалось узнать состояние Steam"; note: root.failure + ". Пробую снова каждые несколько секунд" }
     }
 
     // Steam ещё не готов
@@ -143,7 +152,7 @@ Item {
                     }
                     // Играть можно сразу с плитки
                     Clickable {
-                        visible: (card.hovered || hovered) && tile.modelData.ready && root.state.playing === ""
+                        visible: (card.hovered || hovered) && tile.modelData.ready && root.state.playing === "" && !System.busy
                         anchors { right: picture.right; bottom: picture.bottom; margins: 10 }
                         implicitWidth: 48
                         implicitHeight: 48

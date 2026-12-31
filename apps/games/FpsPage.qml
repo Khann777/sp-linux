@@ -7,20 +7,18 @@ Page {
     id: root
     title: "Показ FPS"
     readonly property var values: Games.values
-    property bool steamRunning: false
     // Steam запустили, когда показ был выключен: игры о нём не узнают до перезапуска
     property bool late: false
-    Component.onCompleted: System.ask(["games"], result => steamRunning = result.running ?? false)
 
     function choose(value: string): void {
-        if (values.fps === "off" && steamRunning)
-            late = true;
+        if (values.fps === "off" && value !== "off")
+            System.ask(["games"], result => late = result.running ?? false);
         Games.change("hidden", "off");
         Games.change("fps", value);
     }
 
     Card {
-        note: "FPS: сколько кадров в секунду рисует игра. Чем больше, тем плавнее. Показ рисует MangoHud; пока он выключен, в игры ничего не добавляется"
+        note: "FPS: сколько кадров в секунду рисует игра. Чем больше, тем плавнее. Показ рисует MangoHud; если показ выключен при запуске Steam, в игры ничего не добавляется"
         Choices {
             options: [{ value: "off", label: "Выключен" }, { value: "simple", label: "Только FPS" }, { value: "full", label: "Подробно" }]
             value: root.values.fps
@@ -42,7 +40,7 @@ Page {
         Button {
             label: "Закрыть Steam"
             enabled: !System.busy
-            onClicked: System.perform("Закрываю Steam", { do: "steam-stop" }, ok => { if (ok) root.late = root.steamRunning = false; })
+            onClicked: System.perform("Закрываю Steam", { do: "steam-stop" }, ok => { if (ok) root.late = false; })
         }
     }
     Card {

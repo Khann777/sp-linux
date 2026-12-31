@@ -803,6 +803,7 @@ dependencies = [
  "chrono",
  "flate2",
  "quick-xml",
+ "rustix",
  "serde",
  "serde_json",
  "serde_yaml_ng",
