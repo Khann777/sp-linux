@@ -1,0 +1,19 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Thu, 31 Dec 2026 10:10:05 +0000
+Label: SP Linux
+Origin: SP Linux
+Suite: stable
+MD5Sum:
+ 712e24121e30ea8ecdd6a1c581e4bfdd             5041 main/binary-amd64/Packages
+ 60632150bc532c48621ba13fcece9304             2491 main/binary-amd64/Packages.gz
+SHA1:
+ 96e204168a0e954db9ddb4754e723c439c0ebacb             5041 main/binary-amd64/Packages
+ c92817fb8a4740c72118881e991799aecc383cf5             2491 main/binary-amd64/Packages.gz
+SHA256:
+ d450db78256c46ad5e80b7990296e7f986faec1d2175031bdc83c2e6943bc3df             5041 main/binary-amd64/Packages
+ 2e9dd574be92a49e1abd3f16d6a656cee1211775b577229e8708244884226ac9             2491 main/binary-amd64/Packages.gz
+SHA512:
+ 4d5b0fff25a70a0cd89311bbfa8372b42292f3bf028e84e64d71df6c66623ed4dfef537b32392ed49de49dec6c797bb22c1cc1c59fb692dd78a708f423b98989             5041 main/binary-amd64/Packages
+ 0363680fab88057ff45e759e221afb1726bd97e75820e7c128d804597806576affae8675a83660cad20a4ff60a683dca9b2d9932f188ce8754639f2bb3fb18c4             2491 main/binary-amd64/Packages.gz

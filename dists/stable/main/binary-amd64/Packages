@@ -1,0 +1,90 @@
+Package: sp-base
+Architecture: all
+Version: 0.3.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 43
+Depends: base-files, grub-efi-amd64, grub-efi-amd64-signed, shim-signed, grub-pc-bin, efibootmgr, os-prober, initramfs-tools, btrfs-progs, dosfstools, e2fsprogs, sudo
+Filename: pool/sp-base_0.3.0_all.deb
+Size: 8000
+MD5sum: b0b9e603461273bb78ef998b6aa88e4a
+SHA1: 874e43c876a5d55a5f0ac9fb55d5fc29d49fcee6
+SHA256: d2838d7307646537c8bd085a0374fbab8201ce39a0a41fa76b33e1b35cc1d693
+SHA512: 1f8dbe7ef419aa162c2162691addcc3d9214077dc0c5a49b364fb28321d056874b81816c780854338a599fd53a11e747f9aefd8dbfdbc82d77a67ae131a2ff14
+Description: Основа SP Linux: имя системы, загрузчик, источники пакетов
+ Название и логотип системы, оформление GRUB и список пакетов,
+ которые берутся из trixie-backports.
+
+Package: sp-daemon
+Architecture: amd64
+Version: 0.3.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 3652
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), dbus, polkitd, apt, passwd, btrfs-progs, initramfs-tools, flatpak, tar, xz-utils, bzip2, zstd, unzip, squashfs-tools, attr, xdg-desktop-portal-gtk, desktop-file-utils, shared-mime-info
+Filename: pool/sp-daemon_0.3.0_amd64.deb
+Size: 970484
+MD5sum: 7d15e95670e18f5bef15a7a807207587
+SHA1: 8ef99085fb86dbc3ecf84436ac5b5a263328b12a
+SHA256: 25051a1ea3adf0809962056954fd42d6e440b9b8c0c4b28c9ca78a460528ff5f
+SHA512: a31020870b85d301c56fb827f8d7fd076de6f87e2c70f7f1bb11a27c692c2016ff8f970324c298555f6ea8a7182e6cebb48daa27946678d8ed97bde674e2fcc1
+Description: Системная служба SP Linux
+ Выполняет системные действия по короткому списку: обновления, снимки и откат,
+ установка программ, пользователи. Запускается по запросу и сама завершается.
+
+Package: sp-desktop
+Architecture: all
+Version: 0.3.0
+Priority: optional
+Section: metapackages
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 13
+Depends: sp-base, sp-shell, sp-daemon, gvfs, udisks2, xdg-utils, systemd-timesyncd, ca-certificates, bash-completion
+Recommends: firefox-esr, firefox-esr-l10n-ru, libavcodec61, foot, thunar
+Filename: pool/sp-desktop_0.3.0_all.deb
+Size: 1988
+MD5sum: 589db3f4a018995dd3ec7e0f6be63c2b
+SHA1: 5c1038c3bf284dd8b3fe9a7b6722a0c1f98b50ae
+SHA256: 98de53181a20fc8d6f8a1e588e7c16a15544d36f4b35a164c7053eea3a00ecf6
+SHA512: cd196f222ef8338aab753b69c8b3e151d31eb4a2d3476247d7eb770804c163a30971432f852bc5f89d63ec861dae70dbe5329cc1457bf71933bbbc3c14840d3e
+Description: Система SP Linux целиком
+ Ставит рабочий стол и программы: браузер Firefox, терминал foot
+ и временный файловый менеджер Thunar.
+
+Package: sp-installer
+Architecture: all
+Version: 0.3.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 48
+Depends: sp-base, sp-shell, calamares, qt6-wayland, qml6-module-qtquick, squashfs-tools, rsync, live-config
+Filename: pool/sp-installer_0.3.0_all.deb
+Size: 6500
+MD5sum: 07b974c81e3e67e29d83efa1ad65052f
+SHA1: 81d4443ce5978bf8586b104b71346c692d04085a
+SHA256: d1361b2d1535de460cf2eada9418d6f97a40bca2873c295755400aceb5f1463d
+SHA512: d0b8148496e9d399d9fee06a7001da20458abc5cbbc822f02be9fc1cd7660a96b2c19aa8c7046720c6c3f27362d80b1289bf9c3b58e910a13ac743ccd460c3a4
+Description: Установщик SP Linux
+ Настройки Calamares и всё, что нужно только живой системе с флешки.
+ После установки на диск пакет удаляется.
+
+Package: sp-shell
+Architecture: all
+Version: 0.3.0
+Priority: optional
+Section: x11
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 325
+Depends: dconf-gsettings-backend, sp-base, sp-daemon, hyprland, xwayland, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, quickshell, qt6-wayland, qt6-svg-plugins, greetd, tuigreet, dbus-user-session, libpam-systemd, polkitd, pkexec, pipewire, pipewire-pulse, pipewire-alsa, wireplumber, rtkit, bluez, libspa-0.2-bluetooth, network-manager, wpasupplicant, libgl1-mesa-dri, mesa-vulkan-drivers, libegl-mesa0, libglx-mesa0, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, fonts-dejavu-core, adwaita-icon-theme, hicolor-icon-theme, gsettings-desktop-schemas, libglib2.0-bin, xdg-user-dirs
+Filename: pool/sp-shell_0.3.0_all.deb
+Size: 51520
+MD5sum: 12ae3bba304db7edde00bda98f480dbd
+SHA1: 6f1dcfd965e3ddd4d75c8b7e35eee709697e86f4
+SHA256: 53e74ed7ef54a4722169a4b9cf1c4ce9a058b18120caf5cc31476fb4b07462c7
+SHA512: 454676fe00cb97cd4793f907339eb5cb4f7b46dde430411abcf51f5c0ab22e32742fa8a2cac3c1028b9ab7b1c0b174748b4d2b07b124dbbb646fc488fc8258f6
+Description: Рабочий стол SP Linux
+ Оболочка на Quickshell, настройки Hyprland и вход в систему.
+
