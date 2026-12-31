@@ -27,8 +27,18 @@ Singleton {
     }
     // Клавиша в игре: спрятать или вернуть, не выключая
     function toggleFps(): void {
+        // За файлом, которого при запуске ещё не было, никто не следит: перечитываем
+        file.reload();
+        file.waitForJob();
+        read();
         if (values.fps !== "off")
             change("hidden", values.hidden === "on" ? "off" : "on");
+    }
+    function read(): void {
+        const found = Object.assign({}, basic);
+        for (const line of file.text().split("\n").filter(line => line.includes(" = ")))
+            found[line.split(" = ")[0]] = line.split(" = ")[1];
+        values = found;
     }
     function writeFps(): void {
         const lines = ["# Показ FPS в играх. Пишет SP Linux, раздел «Игры»", "legacy_layout=0", "position=" + values.place, "round_corners=8", "background_alpha=0.5", "font_size=22"];
@@ -49,12 +59,7 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: {
-            const found = Object.assign({}, root.basic);
-            for (const line of text().split("\n").filter(line => line.includes(" = ")))
-                found[line.split(" = ")[0]] = line.split(" = ")[1];
-            root.values = found;
-        }
+        onLoaded: root.read()
     }
     FileView {
         id: fps

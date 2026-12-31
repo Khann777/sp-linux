@@ -23,9 +23,10 @@ Item {
         target: System
         function onFinishedChanged() { root.load(); }
     }
-    // Новые игры и состояние Steam. Только пока страница открыта и на неё смотрят
+    // Новые игры и состояние Steam. Только пока страница открыта и на неё смотрят.
+    // Первый запуск показываем всегда: в это время активно окно Steam
     Timer {
-        running: root.visible && Qt.application.active && !System.busy
+        running: root.visible && !System.busy && (Qt.application.active || (root.state?.running === true && root.state.steam === "new"))
         interval: 3000
         repeat: true
         onTriggered: root.load()
