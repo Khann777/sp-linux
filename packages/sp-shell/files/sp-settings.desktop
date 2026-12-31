@@ -4,5 +4,5 @@ Name=Настройки
 Comment=Экраны, звук, сеть, вид, пользователи, обновления и возврат системы
 Keywords=настройки;обновления;монитор;звук;wifi;bluetooth;settings;
 Exec=sp-open settings
-Icon=preferences-system
+Icon=sp-settings
 Categories=Settings;

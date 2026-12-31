@@ -19,6 +19,11 @@ Page {
 
     function load(): void { reader.running = true; }
     Component.onCompleted: load()
+    // Монитор подключили или отключили, пока окно открыто
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { if (!root.changed && root.seconds === 0) root.load(); }
+    }
 
     Process {
         id: reader

@@ -96,7 +96,8 @@ key("float", hl.dsp.window.float({ action = "toggle" }))
 key("cycle", hl.dsp.window.cycle_next())
 key("mode", function() desks.toggle_mode() end)
 -- Пустой режим: в нём сочетания не работают, поэтому настройки могут записать новое
-hl.define_submap("sp-record", function() end)
+-- Совсем пустой режим Hyprland не создаёт, поэтому в нём одна клавиша, которой нет на клавиатурах
+hl.define_submap("sp-record", function() hl.bind("SUPER + CTRL + ALT + SHIFT + F24", hl.dsp.submap("reset")) end)
 
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind("SUPER + " .. dir, hl.dsp.focus({ direction = dir }))

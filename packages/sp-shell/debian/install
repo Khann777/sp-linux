@@ -12,3 +12,4 @@ files/90_sp-linux.gschema.override usr/share/glib-2.0/schemas
 files/applications usr/share/sp-linux
 files/themes usr/share
 files/sp-settings.desktop files/sp-programs.desktop usr/share/applications
+files/sp-settings.svg files/sp-programs.svg usr/share/icons/hicolor/scalable/apps

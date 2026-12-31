@@ -32,6 +32,7 @@ Rectangle {
             id: input
             Layout.fillWidth: true
             focus: true
+            activeFocusOnTab: true
             clip: true
             color: Theme.text
             selectionColor: Theme.accent
