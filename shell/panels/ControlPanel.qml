@@ -87,6 +87,12 @@ ColumnLayout {
         }
     }
 
+    ListRow {
+        icon: "app"
+        label: "Все настройки"
+        note: Hotkeys.show(Hotkeys.combo("settings"))
+        onClicked: { Panels.close(); Updates.open(""); }
+    }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 1

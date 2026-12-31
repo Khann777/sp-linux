@@ -7,8 +7,9 @@ export XDG_SESSION_DESKTOP=sp-linux
 export XDG_CURRENT_DESKTOP=Hyprland
 # Общие настройки программ SP Linux; файлы из ~/.config важнее
 export XDG_CONFIG_DIRS="/etc/xdg/sp-linux:${XDG_CONFIG_DIRS:-/etc/xdg}"
-# Свои ярлыки: понятные названия, служебные пункты Debian скрыты из меню
-export XDG_DATA_DIRS="/usr/share/sp-linux:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# Свои ярлыки (первая папка): понятные названия, служебные пункты Debian скрыты из меню
+# Вторая папка: ярлыки программ из Flathub
+export XDG_DATA_DIRS="/usr/share/sp-linux:$HOME/.local/share/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export QT_QPA_PLATFORM="wayland;xcb"
 
 # Здесь оболочка хранит тему и закреплённые программы

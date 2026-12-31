@@ -11,7 +11,12 @@ import qs.login
 ShellRoot {
     id: root
     readonly property string focusedScreen: Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? ""
-    Component.onCompleted: Theme.active = true
+    Component.onCompleted: {
+        // Не перечитывать свои файлы на ходу: во время обновления они меняются по одному
+        Quickshell.watchFiles = false;
+        Theme.active = true;
+        Updates.active = true;
+    }
 
     Variants {
         model: Quickshell.screens
@@ -37,6 +42,7 @@ ShellRoot {
     }
 
     LockScreen {}
+    PasswordDialog { screen: Quickshell.screens.find(screen => screen.name === root.focusedScreen) ?? Quickshell.screens[0] }
 
     // Клавиши назначены в hyprland.lua. SUPER срабатывает на отпускание,
     // поэтому меню слушает released, остальные pressed.

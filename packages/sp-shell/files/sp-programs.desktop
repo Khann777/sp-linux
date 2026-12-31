@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SP Install
+GenericName=Установка программ
+Comment=Найти, установить и удалить программы
+Keywords=программы;установить;удалить;магазин;приложения;install;
+Exec=sp-open programs %f
+Icon=sp-programs
+MimeType=application/vnd.debian.binary-package;application/vnd.appimage;application/x-iso9660-appimage;application/zip;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip2-compressed-tar;application/x-zstd-compressed-tar;
+Categories=System;PackageManager;

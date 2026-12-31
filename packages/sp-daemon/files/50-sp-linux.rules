@@ -1,0 +1,8 @@
+// Администратор за этим компьютером обновляет систему и меняет раскладки без пароля.
+// Такие действия берут программы только из подключённых источников, и их можно откатить.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.splinux.update" || action.id == "org.splinux.keyboard")
+            && subject.local && subject.active && subject.isInGroup("sudo")) {
+        return polkit.Result.YES;
+    }
+});

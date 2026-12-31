@@ -1,0 +1,17 @@
+Source: sp-daemon
+Section: admin
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13), cargo, rustc
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-daemon
+Architecture: amd64
+Depends: ${misc:Depends}, ${shlibs:Depends},
+ dbus, polkitd, apt, passwd, btrfs-progs, initramfs-tools,
+ flatpak, tar, xz-utils, bzip2, zstd, unzip, squashfs-tools, attr,
+ xdg-desktop-portal-gtk, desktop-file-utils, shared-mime-info
+Description: Системная служба SP Linux
+ Выполняет системные действия по короткому списку: обновления, снимки и откат,
+ установка программ, пользователи. Запускается по запросу и сама завершается.

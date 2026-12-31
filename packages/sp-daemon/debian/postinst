@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  # Новый пункт меню загрузки. При сборке образа загрузчика ещё нет
+  if [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
+    update-grub || true
+  fi
+fi
+#DEBHELPER#

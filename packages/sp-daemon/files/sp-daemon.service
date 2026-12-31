@@ -1,0 +1,10 @@
+[Unit]
+Description=Системные действия SP Linux (по запросу)
+
+[Service]
+Type=dbus
+BusName=org.splinux.Daemon
+ExecStart=/usr/libexec/sp-daemon
+# Не обрывать установку программ на середине, если компьютер выключают
+TimeoutStopSec=10min
+KillMode=process

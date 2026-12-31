@@ -9,12 +9,12 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 # Собираем в копии, чтобы в репозитории не оставалось мусора
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-cp -a "$SRC/packages" "$SRC/shell" "$SRC/branding" "$WORK/"
+cp -a "$SRC"/{packages,shell,apps,daemon,branding,repo,scripts} "$WORK/"
 
 for control in "$WORK"/packages/*/debian/control; do
   dir="$(dirname "$(dirname "$control")")"
   echo "==> ${dir##*/}"
-  # -d: не требовать компилятор, наши пакеты состоят из готовых файлов
+  # -d: список нужного для сборки проверяет build-iso.sh
   (cd "$dir" && dpkg-buildpackage --build=binary --no-sign -d)
 done
 rm -f "$OUT"/*.deb

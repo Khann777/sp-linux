@@ -29,6 +29,21 @@ Singleton {
         "close": '<path d="M6 6l12 12M18 6L6 18"/>',
         "pin": '<path d="M9 4h6l-1 6 3 3.5H7L10 10zM12 13.5V20"/>',
         "plus": '<path d="M12 5v14M5 12h14"/>',
+        "screen": '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
+        "bluetooth": '<path d="M7 8l10 8-5 4.5v-17L17 8 7 16"/>',
+        "brush": '<path d="M19.5 4.5L11 13M8.5 13.5a3 3 0 0 1 3 3c0 2.5-3 3.5-7 3.5 1.5-1 1.5-2 1.5-3.5a2.7 2.7 0 0 1 2.5-3z"/>',
+        "keyboard": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14.2h8"/>',
+        "play": '<path d="M8 5.5v13l10.5-6.5z"/>',
+        "update": '<path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14"/>',
+        "history": '<path d="M4.5 12A7.5 7.5 0 1 0 7 6.4M4.5 3.5v4.3h4.3M12 8v4.5l3 2"/>',
+        "list": '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+        "trash": '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7"/>',
+        "warning": '<path d="M12 4.5L21 19.5H3zM12 10.5v4M12 17h.01"/>',
+        "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        "mic": '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 12a6.5 6.5 0 0 0 13 0M12 18.5V21"/>',
+        "shield": '<path d="M12 3.5l7.5 3v5c0 4.5-3 7.5-7.5 9-4.5-1.5-7.5-4.5-7.5-9v-5z"/>',
+        "back": '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+        "file": '<path d="M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5"/>',
         "user": '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'
     })
 

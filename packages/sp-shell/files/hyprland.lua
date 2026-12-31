@@ -3,6 +3,8 @@
 
 -- Любой монитор: родное разрешение, масштаб подбирается сам
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+-- То, что человек выбрал в настройках. Нет такого монитора - строка просто не сработает
+dofile("/usr/share/sp-linux/monitors.lua")
 
 hl.config({
     general = {
@@ -56,22 +58,46 @@ local function app(cmd)
     return hl.dsp.exec_cmd("systemd-run --user --scope --quiet --collect --slice=app.slice " .. cmd)
 end
 
+-- Сочетания берём из keys.conf, сначала общего, потом личного: личное важнее
+local keys = {}
+local function read_keys(path, pattern)
+    local file = io.open(path)
+    if not file then return end
+    for line in file:lines() do
+        local id, combo = line:match(pattern)
+        if id then keys[id] = combo end
+    end
+    file:close()
+end
+local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+read_keys("/usr/share/sp-linux/keys.conf", "^([%w]+) | ([^|]-) | ")
+read_keys(config .. "/sp-linux/keys.conf", "^([%w]+) = (.+)$")
+
+local function key(id, action)
+    if not keys[id] or keys[id] == "нет" then return end
+    -- Ошибка в одном сочетании не должна оставить без остальных
+    if not pcall(hl.bind, keys[id], action) then print("sp-linux: не понял сочетание " .. id .. ": " .. keys[id]) end
+end
+
 -- Нажать и отпустить SUPER: меню программ
 hl.bind("SUPER + SUPER_L", hl.dsp.global("sp:launcher"), { release = true })
-hl.bind("SUPER + Return", app("foot"))
-hl.bind("SUPER + B", app("firefox-esr"))
-hl.bind("SUPER + E", app("thunar"))
+key("terminal", app("foot"))
+key("browser", app("firefox-esr"))
+key("files", app("thunar"))
+key("settings", app("sp-open settings"))
 -- Окна оболочки
-hl.bind("SUPER + Tab", hl.dsp.global("sp:overview"))
-hl.bind("SUPER + slash", hl.dsp.global("sp:keys"))
-hl.bind("SUPER + N", hl.dsp.global("sp:notifications"))
-hl.bind("SUPER + A", hl.dsp.global("sp:control"))
-hl.bind("SUPER + L", hl.dsp.global("sp:lock"))
+for _, name in ipairs({ "overview", "keys", "notifications", "control", "lock" }) do
+    key(name, hl.dsp.global("sp:" .. name))
+end
 
-hl.bind("SUPER + Q", hl.dsp.window.close())
-hl.bind("SUPER + F", hl.dsp.window.fullscreen())
-hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
+key("close", hl.dsp.window.close())
+key("fullscreen", hl.dsp.window.fullscreen())
+key("float", hl.dsp.window.float({ action = "toggle" }))
+key("cycle", hl.dsp.window.cycle_next())
+key("mode", function() desks.toggle_mode() end)
+-- Пустой режим: в нём сочетания не работают, поэтому настройки могут записать новое
+-- Совсем пустой режим Hyprland не создаёт, поэтому в нём одна клавиша, которой нет на клавиатурах
+hl.define_submap("sp-record", function() hl.bind("SUPER + CTRL + ALT + SHIFT + F24", hl.dsp.submap("reset")) end)
 
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind("SUPER + " .. dir, hl.dsp.focus({ direction = dir }))
@@ -84,7 +110,6 @@ for i = 1, 7 do
 end
 hl.bind("SUPER + mouse_down", function() desks.step(1) end)
 hl.bind("SUPER + mouse_up", function() desks.step(-1) end)
-hl.bind("SUPER + T", function() desks.toggle_mode() end)
 
 -- Перейти на соседний монитор или перенести туда окно
 for _, dir in ipairs({ "left", "right" }) do

@@ -1,4 +1,10 @@
 # Рабочий стол и программы. Полный список: packages/*/debian/control
 sp-desktop
+# Программы, которые можно удалить через SP Install: поэтому они не обязательны для sp-desktop
+firefox-esr
+firefox-esr-l10n-ru
+libavcodec61
+foot
+thunar
 # Установщик, нужен только в живой системе
 sp-installer

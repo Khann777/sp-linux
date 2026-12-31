@@ -10,6 +10,8 @@ Rectangle {
     signal clicked
     // То же нажатие, но с номером кнопки мыши
     signal pressed(int which)
+    // Колесо над кнопкой прокручивает страницу. Кому оно нужно самому, ставит wheelUsed
+    property bool wheelUsed: false
     signal wheel(real steps)
 
     radius: Theme.radius - 2
@@ -21,6 +23,6 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: event => { root.clicked(); root.pressed(event.button); }
-        onWheel: event => root.wheel(event.angleDelta.y / 120)
+        onWheel: event => { event.accepted = root.wheelUsed; root.wheel(event.angleDelta.y / 120); }
     }
 }

@@ -1,0 +1,8 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: SP Linux
+
+Files: *
+Copyright: 2026 SP Linux
+License: SP-Linux
+ Лицензия для собственного кода SP Linux пока не выбрана.
+ Готовые пакеты можно свободно скачивать, устанавливать и использовать.

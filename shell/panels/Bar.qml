@@ -52,6 +52,7 @@ PanelWindow {
                 border.width: Desks.isGuest(modelData, bar.monitor) ? 1 : 0
                 border.color: Theme.dim
                 onClicked: modelData.active ? bar.toggle("overview") : Desks.open(modelData.id)
+                wheelUsed: true
                 onWheel: steps => Desks.step(steps > 0 ? -1 : 1)
 
                 Label {
@@ -97,6 +98,19 @@ PanelWindow {
             label: bar.narrow ? "" : "Установить"
             onClicked: Apps.launch(Apps.installer)
         }
+        // Загружен снимок: решить, оставить ли его
+        BarButton {
+            visible: Updates.trying
+            icon: "history"
+            label: bar.narrow ? "" : "Это снимок"
+            onClicked: Updates.open("restore")
+        }
+        BarButton {
+            visible: Updates.count > 0
+            icon: "update"
+            label: String(Updates.count)
+            onClicked: Updates.open("updates")
+        }
         BarButton {
             visible: Keyboard.label !== ""
             label: Keyboard.label
@@ -114,6 +128,7 @@ PanelWindow {
             implicitWidth: states.implicitWidth + 20
             active: bar.isOpen("control")
             onClicked: bar.toggle("control")
+            wheelUsed: true
             onWheel: steps => Audio.setVolume(Audio.volume + steps * 0.05)
 
             Row {

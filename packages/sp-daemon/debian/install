@@ -1,0 +1,7 @@
+files/sp-daemon.service usr/lib/systemd/system
+files/org.splinux.Daemon.service usr/share/dbus-1/system-services
+files/org.splinux.Daemon.conf usr/share/dbus-1/system.d
+files/org.splinux.policy usr/share/polkit-1/actions
+files/50-sp-linux.rules usr/share/polkit-1/rules.d
+files/50sp-catalog etc/apt/apt.conf.d
+files/flathub.flatpakrepo usr/share/sp-linux

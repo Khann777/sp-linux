@@ -1,0 +1,9 @@
+#!/bin/sh
+# Пункт «Вернуть прошлое состояние» в меню загрузки. Сам список пишет sp-daemon
+cat <<'MENU'
+if [ -s ${prefix}/sp-snapshots.cfg ]; then
+  submenu 'Вернуть прошлое состояние системы' {
+    source ${prefix}/sp-snapshots.cfg
+  }
+fi
+MENU
