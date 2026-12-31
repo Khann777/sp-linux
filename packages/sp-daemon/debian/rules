@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+# Код службы лежит в daemon/ в корне репозитория.
+# Библиотеки Rust скачиваются с crates.io, их контрольные суммы записаны в Cargo.lock.
+export CARGO_TARGET_DIR ?= $(CURDIR)/target
+export CARGO_HOME ?= $(CURDIR)/cargo
+
+override_dh_auto_build:
+	cd ../../daemon && cargo build --release --locked
+
+override_dh_auto_test:
+	cd ../../daemon && cargo test --release --locked
+
+override_dh_auto_install:
+	install -Dm755 $(CARGO_TARGET_DIR)/release/sp-daemon debian/sp-daemon/usr/libexec/sp-daemon
+	install -Dm755 $(CARGO_TARGET_DIR)/release/spctl debian/sp-daemon/usr/bin/spctl
+	install -Dm755 files/sp-try.hook debian/sp-daemon/usr/share/initramfs-tools/hooks/sp-try
+	install -Dm755 files/sp-try.premount debian/sp-daemon/usr/share/initramfs-tools/scripts/local-premount/sp-try
+	install -Dm755 files/42_sp-snapshots debian/sp-daemon/etc/grub.d/42_sp-snapshots

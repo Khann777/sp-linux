@@ -1,0 +1,9 @@
+#!/bin/sh
+# Открывает своё приложение: sp-open settings [раздел], sp-open programs [файл].
+# Если оно уже открыто, второе окно не нужно: показываем в нём то, что просили.
+app="$1" what="${2:-}"
+[ ! -e "$what" ] || what="$(realpath -- "$what")"
+file="/usr/share/sp-shell/$app.qml"
+[ -f "$file" ] || { echo "sp-open: settings или programs" >&2; exit 1; }
+quickshell ipc --path "$file" call app open "$what" >/dev/null 2>&1 && exit
+SP_OPEN="$what" exec quickshell --path "$file" --no-color

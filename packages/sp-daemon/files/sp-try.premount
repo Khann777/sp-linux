@@ -1,0 +1,20 @@
+#!/bin/sh
+# Работает до запуска системы. Если в меню загрузки выбран снимок (sp.try=НОМЕР),
+# делает из него копию @try. Загрузится копия, сам снимок останется нетронутым.
+[ "$1" = prereqs ] && exit 0
+. /scripts/functions
+
+id=
+for item in $(cat /proc/cmdline); do
+  case "$item" in sp.try=*) id="${item#sp.try=}" ;; esac
+done
+case "$id" in ''|*[!0-9]*) exit 0 ;; esac
+
+log_begin_msg "SP Linux: готовлю снимок"
+modprobe btrfs
+mkdir -p /sp-top
+mount -t btrfs -o subvolid=5 "$ROOT" /sp-top || panic "Не удалось открыть диск со снимками"
+[ ! -d /sp-top/@try ] || btrfs subvolume delete --recursive /sp-top/@try
+btrfs subvolume snapshot "/sp-top/@snapshots/$id" /sp-top/@try || panic "Не удалось подготовить снимок $id"
+umount /sp-top
+log_end_msg

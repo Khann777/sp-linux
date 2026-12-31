@@ -3,3 +3,6 @@ Description=Рабочий стол SP Linux
 BindsTo=graphical-session.target
 Before=graphical-session.target
 Wants=sp-shell.service
+# Программы из раздела «Автозапуск»
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target

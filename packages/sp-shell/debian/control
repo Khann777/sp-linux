@@ -9,12 +9,13 @@ Rules-Requires-Root: no
 Package: sp-shell
 Architecture: all
 Depends: ${misc:Depends},
- sp-base,
+ sp-base, sp-daemon,
  hyprland, xwayland, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk,
  quickshell, qt6-wayland, qt6-svg-plugins,
  greetd, tuigreet,
  dbus-user-session, libpam-systemd, polkitd, pkexec,
  pipewire, pipewire-pulse, pipewire-alsa, wireplumber, rtkit,
+ bluez, libspa-0.2-bluetooth,
  network-manager, wpasupplicant,
  libgl1-mesa-dri, mesa-vulkan-drivers, libegl-mesa0, libglx-mesa0,
  fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, fonts-dejavu-core,

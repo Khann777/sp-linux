@@ -3,31 +3,9 @@ import QtQuick.Layouts
 import qs.services
 import qs.widgets
 
-// Подсказка по клавишам. Меняешь hyprland.lua, поправь и здесь, и docs/keys.md
+// Подсказка по клавишам. Список общий с Hyprland: packages/sp-shell/files/keys.conf
 ColumnLayout {
     spacing: 14
-    readonly property var groups: [
-        ["Программы", [
-            ["SUPER", "меню и поиск"], ["SUPER + Enter", "терминал"],
-            ["SUPER + B", "браузер"], ["SUPER + E", "файлы"]
-        ]],
-        ["Окна", [
-            ["SUPER + Q", "закрыть"], ["SUPER + F", "на весь экран"],
-            ["SUPER + стрелки", "к соседнему окну"], ["SUPER + SHIFT + стрелки", "передвинуть"],
-            ["SUPER + левая кнопка", "тянуть мышью"], ["SUPER + правая кнопка", "менять размер"],
-            ["ALT + Tab", "следующее окно"], ["SUPER + V", "одно окно: обычное или плитка"]
-        ]],
-        ["Столы и мониторы", [
-            ["SUPER + 1...7", "перейти на стол"], ["SUPER + SHIFT + 1...7", "перенести окно на стол"],
-            ["SUPER + колесо", "соседний стол"], ["SUPER + Tab", "обзор столов"],
-            ["SUPER + T", "весь стол: обычные окна или плитка"], ["SUPER + CTRL + ← →", "на другой монитор"],
-            ["SUPER + CTRL + SHIFT + ← →", "перенести окно туда"]
-        ]],
-        ["Система", [
-            ["SUPER + A", "пункт управления"], ["SUPER + N", "уведомления"],
-            ["SUPER + L", "заблокировать"], ["ALT + SHIFT", "сменить раскладку"], ["SUPER + /", "эта подсказка"]
-        ]]
-    ]
 
     Label {
         text: "Горячие клавиши"
@@ -43,7 +21,7 @@ ColumnLayout {
         columnSpacing: 32
         rowSpacing: 18
         Repeater {
-            model: parent.parent.groups
+            model: Hotkeys.groups
             ColumnLayout {
                 id: group
                 required property var modelData
@@ -52,24 +30,24 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 spacing: 6
                 Label {
-                    text: group.modelData[0]
+                    text: group.modelData.name
                     color: Theme.accent
                     font.weight: Font.DemiBold
                 }
                 Repeater {
-                    model: group.modelData[1]
+                    model: group.modelData.items
                     RowLayout {
                         id: line
                         required property var modelData
                         spacing: 12
                         Label {
                             Layout.preferredWidth: 220
-                            text: line.modelData[0]
+                            text: Hotkeys.show(line.modelData.combo)
                             font.weight: Font.DemiBold
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: line.modelData[1]
+                            text: line.modelData.title
                             color: Theme.dim
                         }
                     }

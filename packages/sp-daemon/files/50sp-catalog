@@ -1,0 +1,19 @@
+# Вместе со списком пакетов скачивать названия, описания и значки программ:
+# по ним ищет SP Install. Собирает их в один файл sp-daemon.
+Acquire::IndexTargets {
+    deb::DEP-11 {
+        MetaKey "$(COMPONENT)/dep11/Components-$(NATIVE_ARCHITECTURE).yml";
+        ShortDescription "Components-$(NATIVE_ARCHITECTURE)";
+        Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) Components";
+        KeepCompressed "true";
+        KeepCompressedAs "gz";
+    };
+    deb::DEP-11-icons {
+        MetaKey "$(COMPONENT)/dep11/icons-64x64.tar";
+        ShortDescription "icons-64x64";
+        Description "$(RELEASE)/$(COMPONENT) Icons (64x64)";
+        KeepCompressed "true";
+        KeepCompressedAs "gz";
+        DefaultEnabled "true";
+    };
+};

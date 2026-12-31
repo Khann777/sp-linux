@@ -2,7 +2,8 @@
 %:
 	dh $@
 
-# Код оболочки лежит в shell/ в корне репозитория
+# Код оболочки лежит в shell/ в корне репозитория, свои приложения в apps/
+# (shell/apps - ссылка на неё): у них общие цвета, кнопки и службы
 override_dh_auto_install:
 	mkdir -p debian/sp-shell/usr/share/sp-shell
 	cp -rL ../../shell/. debian/sp-shell/usr/share/sp-shell/

@@ -18,7 +18,7 @@ trap '"$ROOT/scripts/builder.sh" stop' EXIT
 
 log "Передаю исходники в виртуалку"
 builder_ssh 'rm -rf ~/iso-src ~/src && mkdir ~/src'
-tar -C "$ROOT" -cf - iso packages shell branding scripts | builder_ssh 'tar -C ~/src -xf -'
+tar -C "$ROOT" -cf - iso packages shell apps daemon branding scripts | builder_ssh 'tar -C ~/src -xf -'
 
 log "Собираю ISO, журнал: out/build.log"
 mkdir -p "$OUT_DIR"
@@ -26,6 +26,8 @@ mkdir -p "$OUT_DIR"
 if ! builder_ssh "sudo env SP_APT_PROXY='${SP_APT_PROXY:-}' bash -s" > "$OUT_DIR/build.log" 2>&1 <<'EOF'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+# Скачанные библиотеки Rust не скачивать при каждой сборке
+export CARGO_HOME=/var/tmp/sp-cargo
 if [ -n "$SP_APT_PROXY" ]; then
   echo "Acquire::http::Proxy \"$SP_APT_PROXY\";" > /etc/apt/apt.conf.d/90sp-proxy
   # Образ Debian может обращаться к зеркалам по https, мимо кэша
@@ -33,9 +35,9 @@ if [ -n "$SP_APT_PROXY" ]; then
 else
   rm -f /etc/apt/apt.conf.d/90sp-proxy
 fi
-if ! command -v lb >/dev/null || ! command -v dh >/dev/null || ! command -v rsvg-convert >/dev/null; then
+if ! command -v lb >/dev/null || ! command -v dh >/dev/null || ! command -v rsvg-convert >/dev/null || ! command -v cargo >/dev/null; then
   apt-get update
-  apt-get install -y --no-install-recommends live-build dpkg-dev debhelper librsvg2-bin
+  apt-get install -y --no-install-recommends live-build dpkg-dev debhelper librsvg2-bin cargo rustc
 fi
 mkdir -p /var/tmp/sp-iso
 cd /var/tmp/sp-iso

@@ -97,6 +97,19 @@ PanelWindow {
             label: bar.narrow ? "" : "Установить"
             onClicked: Apps.launch(Apps.installer)
         }
+        // Загружен снимок: решить, оставить ли его
+        BarButton {
+            visible: Updates.trying
+            icon: "history"
+            label: bar.narrow ? "" : "Это снимок"
+            onClicked: Updates.open("restore")
+        }
+        BarButton {
+            visible: Updates.count > 0
+            icon: "update"
+            label: String(Updates.count)
+            onClicked: Updates.open("updates")
+        }
         BarButton {
             visible: Keyboard.label !== ""
             label: Keyboard.label

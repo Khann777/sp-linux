@@ -1,0 +1,6 @@
+#!/bin/sh
+# Кладёт в initramfs программу btrfs: она нужна, чтобы загрузить снимок на пробу
+[ "$1" = prereqs ] && exit 0
+. /usr/share/initramfs-tools/hook-functions
+copy_exec /usr/bin/btrfs /bin
+manual_add_modules btrfs

@@ -9,11 +9,10 @@ Rules-Requires-Root: no
 Package: sp-desktop
 Architecture: all
 Depends: ${misc:Depends},
- sp-base, sp-shell,
- firefox-esr, firefox-esr-l10n-ru, libavcodec61,
- foot,
- thunar, gvfs, udisks2, xdg-utils,
+ sp-base, sp-shell, sp-daemon,
+ gvfs, udisks2, xdg-utils,
  systemd-timesyncd, ca-certificates, bash-completion
+Recommends: firefox-esr, firefox-esr-l10n-ru, libavcodec61, foot, thunar
 Description: Система SP Linux целиком
  Ставит рабочий стол и программы: браузер Firefox, терминал foot
  и временный файловый менеджер Thunar.

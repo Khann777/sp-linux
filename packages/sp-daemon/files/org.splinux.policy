@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Кому разрешены действия sp-daemon. allow_active: человек за этим компьютером -->
+<policyconfig>
+  <vendor>SP Linux</vendor>
+  <!-- Ничего не меняет, только узнаёт о новых версиях: пароль не нужен -->
+  <action id="org.splinux.refresh">
+    <description>Проверять обновления</description>
+    <message>Проверять обновления</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <!-- Администратору за этим компьютером пароль не нужен, смотри 50-sp-linux.rules -->
+  <action id="org.splinux.update">
+    <description>Обновлять систему и делать снимки</description>
+    <message>Обновлять систему и делать снимки</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <!-- Спрашивает пароль каждый раз -->
+  <action id="org.splinux.software">
+    <description>Устанавливать и удалять программы</description>
+    <message>Устанавливать и удалять программы</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <!-- Спрашивает пароль каждый раз -->
+  <action id="org.splinux.rollback">
+    <description>Возвращать систему к снимку и удалять снимки</description>
+    <message>Возвращать систему к снимку и удалять снимки</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <!-- Спрашивает пароль каждый раз -->
+  <action id="org.splinux.users">
+    <description>Управлять пользователями</description>
+    <message>Управлять пользователями</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <!-- Администратору за этим компьютером пароль не нужен, смотри 50-sp-linux.rules -->
+  <action id="org.splinux.keyboard">
+    <description>Менять раскладки клавиатуры для всей системы</description>
+    <message>Менять раскладки клавиатуры для всей системы</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

@@ -1,0 +1,5 @@
+sp-daemon (0.3.0) trixie; urgency=medium
+
+  * Этап 3: служба системных действий, снимки и откат, обновления, установка программ.
+
+ -- SP Linux <noreply@sp-linux.invalid>  Thu, 31 Dec 2026 04:00:00 +0000
