@@ -9,7 +9,7 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 # Собираем в копии, чтобы в репозитории не оставалось мусора
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-cp -a "$SRC"/{packages,shell,apps,daemon,branding,repo} "$WORK/"
+cp -a "$SRC"/{packages,shell,apps,daemon,branding,repo,scripts} "$WORK/"
 
 for control in "$WORK"/packages/*/debian/control; do
   dir="$(dirname "$(dirname "$control")")"
