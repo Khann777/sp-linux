@@ -48,8 +48,13 @@ Item {
         Card {
             title: root.state?.steam === "missing" ? "Steam не установлен" : root.state?.running ? "Steam запускается" : "Остался один шаг: войти в Steam"
             note: root.state?.steam === "missing" ? "Поставим Steam и 32-битные библиотеки, без которых он не работает. Скачается около 110 МБ, на диске займёт примерно 480 МБ"
-                : root.state?.running ? "Первый запуск идёт несколько минут: Steam скачивает сам себя. Потом появится окно входа. Когда войдёте, игры покажутся здесь"
-                : "Steam принадлежит Valve, это закрытая программа. При первом запуске появится окно на английском: нажмите Install. Steam скачает сам себя и попросит войти"
+                : root.state?.running ? "Первый запуск идёт несколько минут: Steam скачивает сам себя, около 1 ГБ в два приёма. Потом появится окно входа. Когда войдёте, игры покажутся здесь"
+                : "Steam принадлежит Valve, это закрытая программа. При первом запуске появится окно на английском: нажмите Install. Steam скачает сам себя, около 1 ГБ, и попросит войти"
+            Label {
+                visible: text !== ""
+                text: root.state?.stage ?? ""
+                color: root.state?.running ? Theme.accent : Theme.danger
+            }
             Button {
                 visible: !(root.state?.running ?? false)
                 enabled: !System.busy

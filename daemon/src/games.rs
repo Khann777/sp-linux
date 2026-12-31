@@ -40,6 +40,8 @@ pub struct Library {
     /// missing - не установлен, new - ни разу не вошли, ready - можно играть
     pub steam: &'static str,
     pub running: bool,
+    /// Чем занят первый запуск или почему не удался
+    pub stage: String,
     /// Номер игры, которая запущена сейчас
     pub playing: String,
     pub games: Vec<Game>,
@@ -175,7 +177,20 @@ fn processes() -> impl Iterator<Item = (String, Vec<String>)> {
         Some((name, line.split(|byte| *byte == 0).map(|part| String::from_utf8_lossy(part).into_owned()).collect()))
     })
 }
-fn running() -> bool { processes().any(|(name, _)| name == "steam") }
+/// steam.sh остаётся, пока Steam обновляет и перезапускает сам себя
+fn running() -> bool { processes().any(|(name, line)| name == "steam" || line.iter().any(|part| part.ends_with("/steam.sh"))) }
+
+/// Первый запуск качает около 1 ГБ, а своё окно Steam сначала не показывает. Ход берём из его журнала
+fn stage(log: &str, running: bool) -> String {
+    let last = log.rsplit("Startup - updater").next().unwrap_or_default();
+    if !running { return if last.contains("needs to be online") { "Steam не смог скачать себя. Проверьте интернет и откройте его ещё раз".into() } else { String::new() }; }
+    let line = last.lines().rfind(|line| !line.trim().is_empty()).unwrap_or_default();
+    if let Some((done, all)) = line.split_once("Downloading update (").and_then(|(_, rest)| rest.split_once(" KB")?.0.split_once(" of ")) {
+        let mb = |text: &str| text.replace(',', "").parse::<u64>().map(|kb| kb / 1000).unwrap_or(0);
+        return format!("Скачано {} из {} МБ", mb(done), mb(all));
+    }
+    if line.contains("Extracting") || line.contains("Installing") { "Распаковываю скачанное".into() } else { String::new() }
+}
 /// Steam запускает игру так: reaper SteamLaunch AppId=570 -- ...
 fn playing() -> String {
     processes().filter(|(_, line)| line.iter().any(|part| part == "SteamLaunch"))
@@ -184,10 +199,14 @@ fn playing() -> String {
 
 pub fn library() -> Library {
     let installed = Path::new("/usr/games/steam").exists() && Path::new("/usr/bin/sp-steam").exists();
-    let root = root(&home()).filter(|root| installed && personal(root).is_some());
+    let folder = root(&home());
+    let running = running();
+    let log = folder.as_ref().and_then(|root| fs::read(root.join("logs/bootstrap_log.txt")).ok()).unwrap_or_default();
+    let root = folder.filter(|root| installed && personal(root).is_some());
     Library {
         steam: if !installed { "missing" } else if root.is_none() { "new" } else { "ready" },
-        running: running(),
+        running,
+        stage: if root.is_none() { stage(&String::from_utf8_lossy(&log), running) } else { String::new() },
         playing: playing(),
         games: root.as_deref().map(games).unwrap_or_default(),
         tools: root.as_deref().map(tools).unwrap_or_default(),
@@ -328,6 +347,16 @@ mod tests {
         put(root, "appcache/appinfo.vdf", "x\0proton_9\0proton_63\0proton_experimental\0proton_11\0proton_11\0proton_bad name\0");
         put(root, "compatibilitytools.d/GE/compatibilitytool.vdf", r#""compatibilitytools" { "compat_tools" { "GE-Proton10-1" { "install_path" "." "display_name" "GE-Proton10-1" } } }"#);
         temp
+    }
+
+    #[test]
+    fn first_start() {
+        let log = "[t] Startup - updater built A\n[t] Error: Steam needs to be online to update.\n[t] Shutdown\n";
+        assert!(stage(log, false).contains("интернет") && stage(log, true).is_empty() && stage("", true).is_empty());
+        let log = format!("{log}\n[t] Startup - updater built A\n[t] Downloading update (268,375 of 504,848 KB)...\n");
+        assert_eq!(stage(&log, true), "Скачано 268 из 504 МБ");
+        assert_eq!(stage(&log, false), "");
+        assert_eq!(stage(&(log + "[t] Extracting package...\n"), true), "Распаковываю скачанное");
     }
 
     #[test]
