@@ -87,6 +87,18 @@ function desks.go(n)
     if id then hl.dispatch(hl.dsp.focus({ workspace = id })) end
 end
 
+-- Стол для игры: тот, что открыт на мониторе, если на нём пусто, иначе последний пустой
+function desks.quiet(monitor)
+    local base, busy = slot(monitor) * 10, {}
+    for _, workspace in ipairs(hl.get_workspaces()) do busy[workspace.id] = workspace.windows > 0 end
+    local current = monitor.active_workspace
+    if current and current.id > base and not busy[current.id] then return current.id end
+    for n = COUNT, 1, -1 do
+        if not busy[base + n] then return base + n end
+    end
+    return base + COUNT
+end
+
 function desks.send(n)
     local id = desk_id(n)
     if id and hl.get_active_window() then hl.dispatch(hl.dsp.window.move({ workspace = id })) end
@@ -153,11 +165,15 @@ function desks.toggle_mode()
     if not workspace or workspace.id < 1 then return end
     free[workspace.id] = not free[workspace.id] or nil
     save()
-    for _, window in ipairs(hl.get_workspace_windows(workspace)) do apply(window, workspace.id) end
+    for _, window in ipairs(hl.get_workspace_windows(workspace)) do
+        if not games.is(window) then apply(window, workspace.id) end
+    end
 end
 
 -- Новое или перенесённое окно подчиняется режиму стола, на который попало
 local function adopt(window)
+    -- Игра сама решает, какого размера ей быть
+    if window and games.adopt(window) then return end
     if window and window.workspace then apply(window, window.workspace.id) end
 end
 hl.on("window.open", adopt)

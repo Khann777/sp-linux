@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Steam
+GenericName=Магазин игр
+Comment=Игры Steam: купить, скачать, запустить
+Keywords=игры;стим;games;valve;proton;
+Exec=sp-steam %U
+Icon=steam
+MimeType=x-scheme-handler/steam;x-scheme-handler/steamlink;
+Categories=Game;Network;

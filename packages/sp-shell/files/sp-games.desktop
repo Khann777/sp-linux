@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Игры
+GenericName=Игровой центр
+Comment=Библиотека Steam, Proton, показ FPS, игровой режим
+Keywords=игры;стим;steam;proton;fps;games;
+Exec=sp-open games
+Icon=sp-games
+Categories=Game;

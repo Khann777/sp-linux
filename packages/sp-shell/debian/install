@@ -1,4 +1,4 @@
-files/hyprland.lua files/desks.lua files/keyboard.lua files/greeter.lua files/monitors.lua files/keys.conf usr/share/sp-linux
+files/hyprland.lua files/desks.lua files/keyboard.lua files/greeter.lua files/monitors.lua files/games.lua files/keys.conf usr/share/sp-linux
 files/sp-session files/sp-greeter files/sp-open usr/bin
 files/sp-linux.desktop usr/share/wayland-sessions
 files/sp-shell.service usr/lib/systemd/user
@@ -11,5 +11,5 @@ files/60-sp-linux-fonts.conf etc/fonts/conf.d
 files/90_sp-linux.gschema.override usr/share/glib-2.0/schemas
 files/applications usr/share/sp-linux
 files/themes usr/share
-files/sp-settings.desktop files/sp-programs.desktop usr/share/applications
-files/sp-settings.svg files/sp-programs.svg usr/share/icons/hicolor/scalable/apps
+files/sp-settings.desktop files/sp-programs.desktop files/sp-games.desktop usr/share/applications
+files/sp-settings.svg files/sp-programs.svg files/sp-games.svg usr/share/icons/hicolor/scalable/apps

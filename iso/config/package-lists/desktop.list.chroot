@@ -6,5 +6,8 @@ firefox-esr-l10n-ru
 libavcodec61
 foot
 thunar
+# Steam и 32-битные библиотеки. Приписка :i386 говорит live-build подключить эту архитектуру
+sp-games
+mesa-vulkan-drivers:i386
 # Установщик, нужен только в живой системе
 sp-installer

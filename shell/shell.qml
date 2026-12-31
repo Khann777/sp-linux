@@ -10,6 +10,9 @@ import qs.login
 
 ShellRoot {
     id: root
+    // Уведомления не закрывают игру: всплывают на соседнем мониторе, если он есть
+    readonly property string toastScreen: Games.monitor !== focusedScreen ? focusedScreen
+        : Quickshell.screens.find(screen => screen.name !== Games.monitor)?.name ?? focusedScreen
     readonly property string focusedScreen: Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? ""
     Component.onCompleted: {
         // Не перечитывать свои файлы на ходу: во время обновления они меняются по одному
@@ -35,7 +38,7 @@ ShellRoot {
                 PopupLayer { screen: perScreen.modelData }
             }
             LazyLoader {
-                active: Notes.popups.length > 0 && root.focusedScreen === perScreen.modelData.name
+                active: Notes.popups.length > 0 && root.toastScreen === perScreen.modelData.name
                 Toasts { screen: perScreen.modelData }
             }
         }
@@ -57,6 +60,12 @@ ShellRoot {
         name: "lock"
         description: "Заблокировать экран"
         onPressed: { Panels.close(); Lock.lock(); }
+    }
+    GlobalShortcut {
+        appid: "sp"
+        name: "fps"
+        description: "Показать или скрыть FPS в игре"
+        onPressed: Games.toggleFps()
     }
     Variants {
         model: ["overview", "keys", "notifications", "control"]

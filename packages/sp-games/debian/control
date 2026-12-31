@@ -1,0 +1,19 @@
+Source: sp-games
+Section: contrib/games
+Priority: optional
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: sp-games
+Architecture: amd64
+Depends: ${misc:Depends},
+ sp-base, sp-shell,
+ steam-installer, steam-devices,
+ mesa-vulkan-drivers, mesa-vulkan-drivers:i386, libgl1-mesa-dri:i386,
+ mangohud, mangohud:i386
+Description: Steam и всё нужное для игр в SP Linux
+ Steam из Debian, 32-битные видеодрайверы, доступ к геймпадам
+ и показ FPS через MangoHud. Сам Steam скачивается с серверов
+ Valve при первом запуске.

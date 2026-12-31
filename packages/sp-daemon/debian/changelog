@@ -1,3 +1,9 @@
+sp-daemon (0.4.0) trixie; urgency=medium
+
+  * Этап 4: Steam и Proton сразу в системе, игровой центр, игровой режим, показ FPS.
+
+ -- SP Linux <noreply@sp-linux.invalid>  Thu, 31 Dec 2026 18:00:00 +0000
+
 sp-daemon (0.3.0) trixie; urgency=medium
 
   * Этап 3: служба системных действий, снимки и откат, обновления, установка программ.

@@ -1,9 +1,10 @@
 Explanation: Свежие ядро, видеодрайверы и оболочка из trixie-backports.
 Explanation: Всё остальное остаётся из стабильного Debian.
-Package: src:linux src:linux-signed-amd64 src:linux-base src:firmware-nonfree src:mesa src:libdrm
+Explanation: Приписка :any распространяет правило на 32-битные библиотеки для игр.
+Package: src:linux src:linux-signed-amd64 src:linux-base src:firmware-nonfree src:mesa src:mesa:any src:libdrm src:libdrm:any
 Pin: release n=trixie-backports
 Pin-Priority: 500
 
-Package: src:hyprland src:libxkbcommon src:aquamarine src:hyprutils src:hyprlang src:hyprcursor src:hyprgraphics src:hyprwire src:hyprland-protocols src:xdg-desktop-portal-hyprland src:quickshell
+Package: src:hyprland src:libxkbcommon src:libxkbcommon:any src:aquamarine src:hyprutils src:hyprlang src:hyprcursor src:hyprgraphics src:hyprwire src:hyprland-protocols src:xdg-desktop-portal-hyprland src:quickshell
 Pin: release n=trixie-backports
 Pin-Priority: 500

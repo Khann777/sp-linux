@@ -10,6 +10,9 @@ Singleton {
     readonly property var all: [...server.trackedNotifications.values].reverse()
     property var popups: []
 
+    // Один монитор, и на нём игра: обычные уведомления ждут в списке
+    readonly property bool busy: Games.monitor !== "" && Quickshell.screens.length === 1
+
     function hide(note: var): void {
         popups = popups.filter(item => item !== note);
     }
@@ -28,7 +31,7 @@ Singleton {
             note.tracked = true;
             note.closed.connect(() => root.hide(note));
             const urgent = note.urgency === NotificationUrgency.Critical;
-            if (!note.lastGeneration && (urgent || !Settings.quiet))
+            if (!note.lastGeneration && (urgent || !Settings.quiet && !root.busy))
                 root.popups = [note, ...root.popups.filter(item => item !== note)].slice(0, 4);
             // Чтобы болтливая программа не заняла всю память
             for (const old of root.all.slice(50))
