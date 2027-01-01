@@ -19,10 +19,10 @@ SP Linux берёт пакеты и APT от Debian и добавляет сво
 Вручную (только Debian 13 amd64):
 
 ```sh
-sudo wget -O /usr/share/keyrings/sp-linux.asc https://raw.githubusercontent.com/Khann777/sp-linux/packages/sp-linux.asc
+sudo wget -O /usr/share/keyrings/sp-linux.asc @URL@/sp-linux.asc
 sudo tee /etc/apt/sources.list.d/sp-linux.sources <<END
 Types: deb
-URIs: https://raw.githubusercontent.com/Khann777/sp-linux/packages
+URIs: @URL@
 Suites: stable
 Components: main
 Architectures: amd64
@@ -37,7 +37,7 @@ sudo apt update
 Отпечаток ключа `SP Linux Archive Signing Key`:
 
 ```
-5A9F 6F86 4D82 4437 673B  BB97 75A0 CEC8 CAA9 E96A
+@FINGERPRINT@
 ```
 
 APT сам проверяет подпись и не примет подменённый пакет.

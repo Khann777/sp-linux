@@ -34,6 +34,24 @@ Description: Основа SP Linux: имя системы, загрузчик, �
  Название и логотип системы, оформление GRUB и список пакетов,
  которые берутся из trixie-backports.
 
+Package: sp-base
+Architecture: all
+Version: 0.5.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 43
+Depends: base-files, grub-efi-amd64, grub-efi-amd64-signed, shim-signed, grub-pc-bin, efibootmgr, os-prober, initramfs-tools, btrfs-progs, dosfstools, e2fsprogs, sudo
+Filename: pool/sp-base_0.5.0_all.deb
+Size: 8292
+MD5sum: cf94b5bf5936709ba66aa1897b2a8905
+SHA1: 55b32d16ee49044e6a2f5fe3e4b2147d86bdcf1f
+SHA256: c88ef1576c04b9741796d41a08c7dac382e3303d4758dc81b0a075bd090a98e6
+SHA512: 0394a51d958ae14ed8df04b6ae31d0b55371085c141276e19056424eeaa7d43ccb33b451d698d60e0d19c2a4a9d4fbec308fe1209612574373d49bd7c9460e50
+Description: Основа SP Linux: имя системы, загрузчик, источники пакетов
+ Название и логотип системы, оформление GRUB и список пакетов,
+ которые берутся из trixie-backports.
+
 Package: sp-daemon
 Architecture: amd64
 Version: 0.3.0
@@ -66,6 +84,24 @@ MD5sum: 9ba81022b24f22c4e920672a1f114851
 SHA1: 39584998a2aea94594327e625b6d5b73294864ec
 SHA256: e90460b7e9fc2d0df398586a4cee2c52790f5786a328a988a60d3c4197c0eab4
 SHA512: ca299d86bf5651c8874dac77d2480aa01e058e1c3646e1b0f4112f2ee56126044b2431fddc262aaf4190746412d5305094416eda60b4934406051caf18d2f489
+Description: Системная служба SP Linux
+ Выполняет системные действия по короткому списку: обновления, снимки и откат,
+ установка программ, пользователи. Запускается по запросу и сама завершается.
+
+Package: sp-daemon
+Architecture: amd64
+Version: 0.5.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 4614
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), dbus, polkitd, apt, passwd, btrfs-progs, initramfs-tools, flatpak, tar, xz-utils, bzip2, zstd, unzip, squashfs-tools, attr, xdg-desktop-portal-gtk, desktop-file-utils, shared-mime-info, bubblewrap, procps, xdg-utils, libnotify-bin, poppler-utils, grim, udisks2, pciutils, rfkill, curl, ca-certificates
+Filename: pool/sp-daemon_0.5.0_amd64.deb
+Size: 1262540
+MD5sum: 3f77726009f0efd2b560c5bccc6ee637
+SHA1: 4cd842b56c6965c3ae976ca9383aa76d222a8704
+SHA256: 2cb701595ce098c34723b896764ad7b15fda6745f8b11187653a5d925792b72b
+SHA512: 112f7921da4938e82b27ca0652fa7e5083fa40b2a2e9200263b28d0ce6dd2cf571997cf43ad654b47573a846f4d58283d406d1a0516d5272b9821dc40ce66a3f
 Description: Системная служба SP Linux
  Выполняет системные действия по короткому списку: обновления, снимки и откат,
  установка программ, пользователи. Запускается по запросу и сама завершается.
@@ -108,6 +144,25 @@ Description: Система SP Linux целиком
  Ставит рабочий стол и программы: браузер Firefox, терминал foot
  и временный файловый менеджер Thunar.
 
+Package: sp-desktop
+Architecture: all
+Version: 0.5.0
+Priority: optional
+Section: metapackages
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 13
+Depends: sp-base, sp-shell, sp-daemon, gvfs, udisks2, xdg-utils, systemd-timesyncd, ca-certificates, bash-completion
+Recommends: firefox-esr, firefox-esr-l10n-ru, libavcodec61, foot, thunar
+Filename: pool/sp-desktop_0.5.0_all.deb
+Size: 2212
+MD5sum: 0afe7060892177e331b69f95987c5587
+SHA1: ae776d19533ab73d8a0ef179fcb7fc35fedfc549
+SHA256: 0915e6022c20816b4d2c6bd8c02be2d1195a672fe7ddf0810b3e735a0cc3c26d
+SHA512: dceafedb5cdf61cb6cd83d41aa64ca5a37cc681728db55c17a852130cf82de373bfe389acf6fa5bdafd45b210aeb451dd6b422b88396407e4d8d58fc0a464477
+Description: Система SP Linux целиком
+ Ставит рабочий стол и программы: браузер Firefox, терминал foot
+ и временный файловый менеджер Thunar.
+
 Package: sp-games
 Architecture: amd64
 Version: 0.4.0
@@ -122,6 +177,25 @@ MD5sum: c30152ae4ff666565029d1cd981691b6
 SHA1: a07f7f2eb2d804a08c2419befdddf0d3659fd3fe
 SHA256: b24f47ffa7044c6942fea38b2d9abb1c15d703f6a0ee1893ab67c0e696710052
 SHA512: 070f7088b1df4fc4d08e97f7859803a2be97c1ad2bf677b3e698d561bedad1563f3418ea4734b6b1b2b153261d99991aa05303b496d7f0a4c30721252ae3cfaa
+Description: Steam и всё нужное для игр в SP Linux
+ Steam из Debian, 32-битные видеодрайверы, доступ к геймпадам
+ и показ FPS через MangoHud. Сам Steam скачивается с серверов
+ Valve при первом запуске.
+
+Package: sp-games
+Architecture: amd64
+Version: 0.5.0
+Priority: optional
+Section: contrib/games
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 13
+Depends: sp-base, sp-shell, steam-installer, steam-devices, mesa-vulkan-drivers, mesa-vulkan-drivers:i386, libgl1-mesa-dri:i386, mangohud, mangohud:i386
+Filename: pool/sp-games_0.5.0_amd64.deb
+Size: 2692
+MD5sum: 5a1024dc539af34b7d2a4eb82c8634d1
+SHA1: e37ce110de05ce1b955eae2df2c8f0ec96096e32
+SHA256: fa35604f77e8f084b85b2675bb0d2f217d7d0ce8756a9f7594c23d598e12e57a
+SHA512: 37a8dfac7295bcfe118a53d3a734f11ca431da7370924b75376a713158b79f932b3a59c35a8699db74ed359cc97a648d2a2cc60959c5882002e3863fc0557d6d
 Description: Steam и всё нужное для игр в SP Linux
  Steam из Debian, 32-битные видеодрайверы, доступ к геймпадам
  и показ FPS через MangoHud. Сам Steam скачивается с серверов
@@ -163,6 +237,24 @@ Description: Установщик SP Linux
  Настройки Calamares и всё, что нужно только живой системе с флешки.
  После установки на диск пакет удаляется.
 
+Package: sp-installer
+Architecture: all
+Version: 0.5.0
+Priority: optional
+Section: admin
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 55
+Depends: sp-base, sp-shell, calamares, qt6-wayland, qml6-module-qtquick, squashfs-tools, rsync, live-config, sp-daemon, btrfs-progs
+Filename: pool/sp-installer_0.5.0_all.deb
+Size: 8216
+MD5sum: d0375e82049d4a733344df5da0543e81
+SHA1: 0f5d416deaecb65224aefb27a30d682b0da9ac22
+SHA256: b40fc1556d9630ec7aec7d222891e8c8bcdfd6fb119ea64c46745084e458e328
+SHA512: c795a061f16d7025b946efc7812e08f4cdecd91fa5bffff8c571348672acd85880b07cca3c91302e172035a402f85a0622fc614a5bac13bd50272ce0c3f351f1
+Description: Установщик SP Linux
+ Настройки Calamares и всё, что нужно только живой системе с флешки.
+ После установки на диск пакет удаляется.
+
 Package: sp-shell
 Architecture: all
 Version: 0.3.0
@@ -194,6 +286,23 @@ MD5sum: d8194c96572cb7f2c4115ff52c89bad2
 SHA1: 0debdb58aa8ac91352a6c38e99355caf20a9d0ba
 SHA256: 7e9ed9ac274c114212d0e1d52c0e835978d1d06797cf35e5fa1e9c424cf6a3aa
 SHA512: afabf7c27e31081951e91945ead719481c7eac889dc055627c249ae8f690a70249ac04ffd063ec2009446a5bf158863b714347d974177479be9b39e332071e7e
+Description: Рабочий стол SP Linux
+ Оболочка на Quickshell, настройки Hyprland и вход в систему.
+
+Package: sp-shell
+Architecture: all
+Version: 0.5.0
+Priority: optional
+Section: x11
+Maintainer: SP Linux <noreply@sp-linux.invalid>
+Installed-Size: 421
+Depends: dconf-gsettings-backend, sp-base, sp-daemon, hyprland, xwayland, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk, quickshell, qt6-wayland, qt6-svg-plugins, greetd, tuigreet, dbus-user-session, libpam-systemd, polkitd, pkexec, pipewire, pipewire-pulse, pipewire-alsa, wireplumber, rtkit, bluez, libspa-0.2-bluetooth, network-manager, wpasupplicant, libgl1-mesa-dri, mesa-vulkan-drivers, libegl-mesa0, libglx-mesa0, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, fonts-dejavu-core, adwaita-icon-theme, hicolor-icon-theme, gsettings-desktop-schemas, libglib2.0-bin, xdg-user-dirs
+Filename: pool/sp-shell_0.5.0_all.deb
+Size: 67588
+MD5sum: dff157f51943618c088c3661b13000d0
+SHA1: ccffc141ae7e926e4b86ddb7be0d8d97427a203e
+SHA256: d27008cd72dcd079d40c1b585296b2a8db97da0cb948e4d885d3ec5bae5f060b
+SHA512: 645d214eec78abd1615ed0b6bc5a36fb9c90f93877cfc5dec0ab8df0ebb019f386b5e0e8b771c5fd560b7add1c2ea0ba8de9c3631bb24d501384aec79258b975
 Description: Рабочий стол SP Linux
  Оболочка на Quickshell, настройки Hyprland и вход в систему.
 
