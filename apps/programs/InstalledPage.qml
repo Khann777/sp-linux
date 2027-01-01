@@ -14,7 +14,7 @@ Item {
         target: System
         function onFinishedChanged() { root.load(); }
     }
-    readonly property var places: ({ debian: "Debian", flathub: "Flathub", file: "из файла", deb: "из файла .deb, сама не обновится", other: "свой источник автора" })
+    readonly property var places: ({ ai: "Сделана ИИ", debian: "Debian", flathub: "Flathub", file: "из файла", deb: "из файла .deb, сама не обновится", other: "свой источник автора" })
 
     Page {
         title: "Установленные"

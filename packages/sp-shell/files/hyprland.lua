@@ -87,6 +87,7 @@ key("browser", app("firefox-esr"))
 key("files", app("thunar"))
 key("settings", app("sp-open settings"))
 key("games", app("sp-open games"))
+key("ai", app("sp-open ai"))
 -- Окна оболочки
 for _, name in ipairs({ "overview", "keys", "notifications", "control", "lock", "fps" }) do
     key(name, hl.dsp.global("sp:" .. name))

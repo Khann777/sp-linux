@@ -316,7 +316,7 @@ pub fn installed() -> Vec<Installed> {
         let Some(meta) = read_meta(&id) else { continue };
         let icon = fs::read_to_string(shortcut(&id)).ok().and_then(|text| files::desktop_value(&text, "Icon")).unwrap_or_default();
         all.push(Installed {
-            name: meta.name, version: meta.version, icon, from: "file", entry: format!("sp-app-{id}"),
+            name: meta.name, version: meta.version, icon, from: if meta.utility { "ai" } else { "file" }, entry: format!("sp-app-{id}"),
             remove: serde_json::to_value(Local::FileRemove { id }).unwrap(),
         });
     }
