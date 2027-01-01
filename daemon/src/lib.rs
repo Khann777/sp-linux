@@ -12,6 +12,7 @@ pub mod claude;
 pub mod cmd;
 pub mod files;
 pub mod folder;
+pub mod relocate;
 pub mod games;
 pub mod journal;
 pub mod local;

@@ -33,6 +33,8 @@ pub enum Action {
     UserAdmin { login: String, admin: bool },
     /// Раскладки клавиатуры для всей системы и экрана входа
     Keyboard { layouts: String, options: String },
+    /// Перезапустить зависшую службу сети или Bluetooth
+    Restart { service: String },
 }
 
 impl Action {
@@ -62,6 +64,7 @@ impl Action {
             Self::UserAdmin { login, admin: true } => format!("Дать {login} права администратора"),
             Self::UserAdmin { login, .. } => format!("Забрать у {login} права администратора"),
             Self::Keyboard { layouts, .. } => format!("Раскладки клавиатуры: {layouts}"),
+            Self::Restart { service } => format!("Перезапустить {}", if service == "network" { "сеть" } else { "Bluetooth" }),
         }
     }
 
@@ -69,7 +72,7 @@ impl Action {
     pub fn permission(&self) -> &'static str {
         match self {
             Self::Refresh => "org.splinux.refresh",
-            Self::Upgrade | Self::SnapshotCreate { .. } => "org.splinux.update",
+            Self::Upgrade | Self::SnapshotCreate { .. } | Self::Restart { .. } => "org.splinux.update",
             Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall | Self::AiInstall | Self::AiRemove | Self::AiSpace { .. } => "org.splinux.software",
             Self::SnapshotDelete { .. } | Self::Rollback { .. } | Self::KeepTry => "org.splinux.rollback",
             Self::UserAdd { .. } | Self::UserRemove { .. } | Self::UserPassword { .. } | Self::UserAdmin { .. } => "org.splinux.users",
@@ -107,12 +110,14 @@ impl Action {
             }
             Self::UserAdmin { login, .. } => users::check_exists(login),
             Self::Keyboard { layouts, options } => users::check_keyboard(layouts, options),
+            Self::Restart { service } if !["network", "bluetooth"].contains(&service.as_str()) => Err("Эту службу перезапускать нельзя".into()),
             _ => Ok(()),
         }
     }
 
     pub fn execute(&self, progress: Progress) -> Res<()> {
         match self {
+            Self::Restart { service } => crate::cmd::run(&["systemctl", "restart", if service == "network" { "NetworkManager.service" } else { "bluetooth.service" }]).map(drop),
             Self::Refresh => {
                 apt::refresh(progress)?;
                 progress(None, "Готовлю список программ");

@@ -1,6 +1,6 @@
 //! Программы одного пользователя: Flathub, AppImage, архивы. Права администратора не нужны,
 //! лежат они в домашней папке, поэтому откат системы их не затрагивает.
-use crate::{Progress, Res, ai, autostart, catalog, cmd, files, folder, games, journal, look};
+use crate::{Progress, Res, ai, autostart, catalog, cmd, files, folder, games, journal, look, relocate};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,6 +24,11 @@ pub enum Local {
     MoveFiles { folder: PathBuf, moves: Vec<folder::Move> },
     /// Утилита, которую написал помощник: черновик становится программой с ярлыком
     UtilityInstall { draft: String, name: String },
+    RestartSound,
+    Wireless { device: String, on: bool },
+    /// from - где лежало, to - новое полное имя на другом диске
+    MoveToDisk { from: PathBuf, to: PathBuf },
+    MoveBack { from: PathBuf, to: PathBuf },
 }
 
 impl Local {
@@ -44,6 +49,10 @@ impl Local {
             Self::MoveFiles { folder, moves } => format!("Перенести файлы в папке {}: {}", folder::show(folder), moves.len()),
             Self::UtilityInstall { name, .. } => format!("Установить утилиту {name}"),
             Self::Unpack { path } => format!("Распаковать {}", files::file_name(path)),
+            Self::RestartSound => "Перезапустить звук".into(),
+            Self::Wireless { device, on } => format!("{} {}", if *on { "Включить" } else { "Выключить" }, if device == "wifi" { "Wi-Fi" } else { "Bluetooth" }),
+            Self::MoveToDisk { from, .. } => format!("Перенести {} на другой диск", folder::show(from)),
+            Self::MoveBack { from, .. } => format!("Вернуть {} на прежнее место", folder::show(from)),
         }
     }
     pub fn undo(&self) -> Option<Local> {
@@ -59,6 +68,9 @@ impl Local {
                 moves: moves.iter().rev().map(|item| folder::Move { from: item.to.clone(), to: item.from.clone() }).collect() }),
             // Новую версию поверх прежней так не отменить: удалилась бы вся программа
             Self::UtilityInstall { name, .. } if read_meta(&slug(name)).is_none() => Some(Self::FileRemove { id: slug(name) }),
+            Self::Wireless { device, on } => Some(Self::Wireless { device: device.clone(), on: !on }),
+            Self::MoveToDisk { from, to } => Some(Self::MoveBack { from: from.clone(), to: to.clone() }),
+            Self::MoveBack { from, to } => Some(Self::MoveToDisk { from: from.clone(), to: to.clone() }),
             _ => None,
         }
     }
@@ -85,6 +97,15 @@ impl Local {
             Self::MoveFiles { folder, moves } => folder::move_files(&folder::check(&folder.to_string_lossy())?, moves),
             Self::UtilityInstall { draft, name } => ai::utility::install(draft, name),
             Self::Unpack { path } => { progress(None, "Распаковываю"); files::unpack_near(path).map(drop) }
+            Self::RestartSound => cmd::run(&["systemctl", "--user", "restart", "pipewire.service", "pipewire-pulse.service", "wireplumber.service"]).map(drop),
+            Self::Wireless { device, on } => {
+                let state = if *on { "on" } else { "off" };
+                if device == "wifi" { return cmd::run(&["nmcli", "radio", "wifi", state]).map(drop); }
+                if *on { let _ = cmd::run(&["rfkill", "unblock", "bluetooth"]); }
+                cmd::run(&["bluetoothctl", "power", state]).map(drop)
+            }
+            Self::MoveToDisk { from, to } => { progress(None, "Копирую и сверяю"); relocate::out(from, to) }
+            Self::MoveBack { from, to } => { progress(None, "Копирую и сверяю"); relocate::back(from, to) }
         }
     }
 }

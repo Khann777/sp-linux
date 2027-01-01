@@ -17,6 +17,8 @@ Singleton {
     readonly property alias talk: entries
     property int reports: 0
     property string current: ""
+    // Окно прячется на время снимка экрана
+    property bool hidden: false
 
     ListModel { id: entries }
     // У всех записей один набор полей: ListModel берёт его с первой
@@ -112,6 +114,9 @@ Singleton {
             if (value.undo)
                 add({ type: "report", card: value.id });
             break;
+        case "window":
+            hidden = value.hidden;
+            break;
         case "session":
             session = value.kinds;
             break;
@@ -136,6 +141,7 @@ Singleton {
         stdinEnabled: true
         stdout: SplitParser { onRead: line => root.event(JSON.parse(line)) }
         onExited: {
+            root.hidden = false;
             if (root.busy)
                 add({ type: "error", text: "Помощник остановился. Попробуйте ещё раз" });
             root.busy = false;

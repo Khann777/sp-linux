@@ -106,7 +106,7 @@ Item {
             onClicked: root.setup()
         }
         Repeater {
-            model: root.ready && !root.status.game ? ["Почему компьютер тормозит?", "Сделай тёмную тему и текст покрупнее", "Разложи файлы в Загрузках по папкам"] : []
+            model: root.ready && !root.status.game ? ["Почему компьютер тормозит?", "Пропал звук", "Что занимает место на диске?", "Что у меня на экране?", "Сделай тёмную тему и текст покрупнее"] : []
             ListRow {
                 required property string modelData
                 icon: "play"

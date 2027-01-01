@@ -20,8 +20,17 @@ pub fn list() -> Value {
         tool("installed_programs", "Установленные программы с ярлыками", empty.clone()),
         tool("updates", "Какие обновления ждут установки", empty.clone()),
         tool("autostart", "Что запускается вместе с рабочим столом", empty.clone()),
-        tool("recent_changes", "Последние изменения системы из журнала", empty),
-        tool("read_file", "Прочитать текстовый файл: личный или системный, например /etc/fstab или журнал в /var/log. Пароли и ключи закрыты", json!({ "type": "object", "properties": { "path": text("полный путь или ~/...") }, "required": ["path"], "additionalProperties": false })),
+        tool("recent_changes", "Последние изменения системы из журнала", empty.clone()),
+        tool("diagnose", "Неполадки: состояние и журнал. sound - нет звука, network - Wi-Fi и интернет, bluetooth, system - остальные ошибки", json!({ "type": "object", "properties": { "area": { "enum": super::inspect::AREAS } }, "required": ["area"], "additionalProperties": false })),
+        tool("health", "Температуры, здоровье дисков, место, память, упавшие службы", empty.clone()),
+        tool("games", "Игры Steam, версии Proton, параметры запуска, видеокарта. С номером игры - ещё её журнал Proton", json!({ "type": "object", "properties": { "id": text("номер игры, можно не указывать") }, "additionalProperties": false })),
+        tool("disk_usage", "Что занимает место в папке, крупные файлы и свободное место на всех дисках", json!({ "type": "object", "properties": { "path": text("например ~/Загрузки или ~ для всей домашней") }, "required": ["path"], "additionalProperties": false })),
+        tool("duplicates", "Полностью одинаковые файлы в папке", json!({ "type": "object", "properties": { "path": text("например ~/Загрузки") }, "required": ["path"], "additionalProperties": false })),
+        tool("search_documents", "Найти документы (PDF, офисные, текстовые) по смыслу. Назови слова, которые могут быть внутри, с синонимами, на русском и английском, лучше без окончаний", json!({ "type": "object", "properties": { "words": { "type": "array", "items": { "type": "string" } }, "path": text("где искать; ~ - вся домашняя папка") }, "required": ["words", "path"], "additionalProperties": false })),
+        tool("update_notes", "Какие пакеты ждут обновления и что в них изменилось", empty.clone()),
+        tool("snapshots", "Снимки системы, к которым можно вернуться", empty.clone()),
+        tool("screen", "Посмотреть, что сейчас на экране. Человек каждый раз даёт согласие. Вызывай, только когда он просит про экран или ошибку на нём", empty),
+        tool("read_file", "Прочитать файл (текст, PDF, офисный документ): личный или системный, например /etc/fstab или журнал в /var/log. Пароли и ключи закрыты", json!({ "type": "object", "properties": { "path": text("полный путь или ~/...") }, "required": ["path"], "additionalProperties": false })),
         tool("list_folder", "Имена, размеры и даты файлов в папке", json!({ "type": "object", "properties": { "path": text("например ~/Загрузки") }, "required": ["path"], "additionalProperties": false })),
         tool("propose", "Единственный способ что-то изменить. Показывает человеку карточку с планом и ждёт согласия, потом выполняет шаги по порядку и возвращает результат каждого. Собери всё нужное в один план", json!({
             "type": "object", "properties": {
@@ -36,6 +45,9 @@ pub fn list() -> Value {
         tool("read_utility", "Код ранее созданной утилиты, чтобы её доработать", json!({ "type": "object", "properties": { "name": text("название") }, "required": ["name"], "additionalProperties": false }))
     ])
 }
+
+/// Так начинается ответ инструмента, который вернул картинку, а не текст
+pub const IMAGE: &str = "image/jpeg;base64,";
 
 type Call = Arc<dyn Fn(&str, &Value) -> Res<String> + Send + Sync>;
 
@@ -66,7 +78,11 @@ pub fn serve(stream: UnixStream, call: Call) {
                     let result = call(&name, &args);
                     let failed = result.is_err();
                     let text = result.unwrap_or_else(|error| error);
-                    answer(&output, &id, json!({ "result": { "content": [{ "type": "text", "text": text }], "isError": failed } }));
+                    let content = match text.strip_prefix(IMAGE).filter(|_| !failed) {
+                        Some(data) => json!({ "type": "image", "mimeType": "image/jpeg", "data": data }),
+                        None => json!({ "type": "text", "text": text }),
+                    };
+                    answer(&output, &id, json!({ "result": { "content": [content], "isError": failed } }));
                 });
             }
             _ => answer(&output, &id, json!({ "error": { "code": -32601, "message": "нет такого метода" } })),
@@ -103,7 +119,7 @@ mod tests {
         };
         assert_eq!(ask(r#"{"id":"a","method":"server/discover"}"#)["error"]["code"], -32601);
         assert_eq!(ask(r#"{"id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}"#)["result"]["protocolVersion"], "2025-11-25");
-        assert_eq!(ask(r#"{"id":1,"method":"tools/list"}"#)["result"]["tools"].as_array().unwrap().len(), 12);
+        assert_eq!(ask(r#"{"id":1,"method":"tools/list"}"#)["result"]["tools"].as_array().unwrap().len(), 21);
         assert_eq!(ask(r#"{"id":2,"method":"tools/call","params":{"name":"system"}}"#)["result"]["content"][0]["text"], "да");
         assert_eq!(ask(r#"{"id":3,"method":"tools/call","params":{"name":"x"}}"#)["result"]["isError"], true);
     }

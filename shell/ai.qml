@@ -11,6 +11,7 @@ ShellRoot {
     AppWindow {
         id: window
         title: "ИИ"
+        visible: !Assistant.hidden
         onOpened: what => {
             Assistant.refresh();
             if (sidebar.pages.some(page => page.id === what))

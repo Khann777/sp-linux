@@ -3,6 +3,8 @@
 use super::agents::{self, Task};
 use super::rules::Limit;
 use crate::action::Action;
+use crate::games::Choice;
+use crate::relocate;
 use crate::local::Local;
 use crate::look::{self, Look};
 use crate::{Progress, Res, apt, autostart, bus, catalog, folder, local};
@@ -24,6 +26,11 @@ pub enum Step {
     Autostart { id: String, on: bool },
     Files { folder: String, moves: Vec<folder::Move> },
     Agent { task: String, folders: Vec<String> },
+    Restart { service: String },
+    Wireless { device: String, on: bool },
+    Game { game: String, proton: String, options: String },
+    MoveToDisk { path: String, to: String },
+    Rollback { id: String },
 }
 
 pub enum Work { System(Action), Own(Local), Agent(Task) }
@@ -64,7 +71,14 @@ pub fn schema() -> Value {
             "moves": { "type": "array", "items": { "type": "object", "properties": { "from": text("имя внутри папки"), "to": text("новое имя или подпапка/имя") }, "required": ["from", "to"], "additionalProperties": false } } })),
         step("agent", "Долгое задание, которое не сделать остальными шагами: отдельный агент Claude Code в песочнице, с терминалом и интернетом, без прав администратора. Работает в фоне", json!({
             "task": text("задание целиком, агент не видит этот разговор"),
-            "folders": { "type": "array", "items": { "type": "string" }, "description": "папки человека, которые ему нужны; можно пустой список" } }))
+            "folders": { "type": "array", "items": { "type": "string" }, "description": "папки человека, которые ему нужны; можно пустой список" } })),
+        step("restart", "Перезапустить службу, если звук, сеть или Bluetooth зависли", json!({ "service": { "enum": ["sound", "network", "bluetooth"] } })),
+        step("wireless", "Включить или выключить Wi-Fi или Bluetooth", json!({ "device": { "enum": ["wifi", "bluetooth"] }, "on": { "type": "boolean" } })),
+        step("game", "Версия Proton и параметры запуска игры Steam. Steam при этом закроется. Передай оба значения, даже неизменное", json!({
+            "game": text("номер игры из games"), "proton": text("номер версии из games или пустая строка - решает Steam"), "options": text("параметры запуска целиком") })),
+        step("move-to-disk", "Перенести папку или большой файл на другой диск. На старом месте останется ярлык, программы найдут всё по прежнему пути", json!({
+            "path": text("что перенести"), "to": text("папка на другом диске") })),
+        step("rollback", "Вернуть всю систему к снимку после перезагрузки. Личные файлы не трогает", json!({ "id": text("номер из snapshots") }))
     ] })
 }
 
@@ -84,6 +98,8 @@ fn plan(args: &[&str], title: &str) -> Res<Vec<String>> {
     if plan.reboot { lines.push("Понадобится перезагрузка".into()); }
     if lines.is_empty() { Err(format!("{title}: менять нечего, уже сделано")) } else { Ok(lines) }
 }
+
+fn or_steam(proton: &str) -> &str { if proton.is_empty() { "решает Steam" } else { proton } }
 
 fn flathub_name(package: &str) -> Option<String> {
     catalog::search(package, 20).into_iter().find(|found| found.sources.iter().any(|source| source.from == "flathub" && source.package == package)).map(|found| found.name)
@@ -149,6 +165,34 @@ impl Step {
                 let folders = task.check()?;
                 ("agent", agents::describe(&task, &folders), Work::Agent(task))
             }
+            Self::Restart { service } => match service.as_str() {
+                "sound" => ("restart", vec!["Звук пропадёт на секунду".into()], Work::Own(Local::RestartSound)),
+                "network" | "bluetooth" => ("restart", vec!["Связь пропадёт на несколько секунд".into()], Work::System(Action::Restart { service: service.clone() })),
+                _ => return Err("Перезапустить можно sound, network или bluetooth".into()),
+            },
+            Self::Wireless { device, on } => {
+                if device != "wifi" && device != "bluetooth" { return Err("Можно wifi или bluetooth".into()); }
+                ("wireless", vec![], Work::Own(Local::Wireless { device: device.clone(), on: *on }))
+            }
+            Self::Game { game, proton, options } => {
+                let found = crate::games::library().games.into_iter().find(|item| item.id == *game).ok_or("Такой игры нет в Steam")?;
+                let old = Choice { proton: found.proton, options: found.options };
+                let new = Choice { proton: proton.clone(), options: options.clone() };
+                if old == new { return Err(format!("{}: уже так", found.name)); }
+                let mut lines = vec!["Steam закроется и откроется заново".to_string()];
+                if old.proton != new.proton { lines.push(format!("Proton: {} → {}", or_steam(&old.proton), or_steam(&new.proton))); }
+                if old.options != new.options { lines.push(format!("Параметры запуска: «{}» → «{}»", old.options, new.options)); }
+                ("game", lines, Work::Own(Local::GameChange { id: game.clone(), new, old }))
+            }
+            Self::MoveToDisk { path, to } => {
+                let (from, to) = relocate::check(path, to)?;
+                ("move-to-disk", vec![format!("{} → {}", folder::show(&from), folder::show(&to)), format!("Размер: {} МБ", relocate::size(&from) / (1024 * 1024)),
+                    "Сначала копия и сверка, только потом освобождается старое место".into()], Work::Own(Local::MoveToDisk { from, to }))
+            }
+            Self::Rollback { id } => {
+                crate::snapshots::check_id(id)?;
+                ("rollback", vec!["Сработает после перезагрузки. Личные файлы не изменятся".into()], Work::System(Action::Rollback { id: id.clone() }))
+            }
         };
         Ok(Ready::new(kind, details, work))
     }
@@ -196,7 +240,7 @@ mod tests {
     #[test]
     fn only_listed_steps() {
         assert!(step(r#"{"do":"look","dark":true}"#).is_ok());
-        for bad in [r#"{"do":"run","command":"id"}"#, r#"{"do":"user-add","login":"x"}"#, r#"{"do":"rollback","id":"1"}"#, r#"{"do":"install-file","path":"/x.deb"}"#,
+        for bad in [r#"{"do":"run","command":"id"}"#, r#"{"do":"user-add","login":"x"}"#, r#"{"do":"user-remove","login":"x"}"#, r#"{"do":"install-file","path":"/x.deb"}"#,
             r#"{"do":"ai-remove"}"#, r#"{"do":"install","package":"gimp","yes":true}"#] { assert!(step(bad).is_err(), "{bad}"); }
     }
 
@@ -204,7 +248,7 @@ mod tests {
     fn every_step_in_schema_is_understood() {
         let schema = schema();
         let names: Vec<&str> = schema["anyOf"].as_array().unwrap().iter().map(|s| s["properties"]["do"]["const"].as_str().unwrap()).collect();
-        assert_eq!(names.len(), 12);
+        assert_eq!(names.len(), 17);
         for name in names {
             let error = serde_json::from_value::<Step>(json!({ "do": name, "лишнее": 1 })).unwrap_err().to_string();
             assert!(!error.contains("unknown variant"), "{name}: {error}");

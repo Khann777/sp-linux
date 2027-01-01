@@ -6,6 +6,7 @@ pub mod access;
 pub mod agents;
 pub mod assistant;
 pub mod check;
+pub mod inspect;
 pub mod login;
 pub mod reports;
 pub mod rules;

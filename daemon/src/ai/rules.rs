@@ -69,7 +69,7 @@ pub fn limit(kind: &str) -> Limit {
         "look" | "volume" | "snapshot" | "upgrade" | "keyboard" => Limit::Always,
         _ if kind.starts_with("folder:/") => Limit::Always,
         // Автозапуск решает, что запустится без человека; перенос файлов трогает личное
-        "autostart" | "files" => Limit::Session,
+        "autostart" | "files" | "restart" | "wireless" | "screen" => Limit::Session,
         _ => Limit::Once,
     }
 }
