@@ -4,3 +4,4 @@
 
 override_dh_auto_install:
 	install -Dm644 ../../branding/logo.svg debian/sp-installer/etc/calamares/branding/sp-linux/logo.svg
+	sed 's/viewBox=/width="384" height="384" viewBox=/' ../sp-shell/files/sp-ai.svg > debian/sp-installer/etc/calamares/branding/sp-linux/ai.svg

@@ -10,11 +10,13 @@ Page {
     property var file: null
     property string program: ""
     property string result: ""
+    // Мнение ИИ: null - не спрашивали, {} - ждём
+    property var verdict: null
 
     onPathChanged: look()
     function look(): void {
         const asked = path;
-        [file, program, result] = [null, "", ""];
+        [file, program, result, verdict] = [null, "", "", null];
         if (path === "")
             return;
         System.ask(["inspect", path], answer => {
@@ -22,6 +24,20 @@ Page {
                 return;
             root.file = answer;
             root.program = answer.programs?.[0] ?? "";
+            if (!answer.error && answer.problem === "")
+                root.check(asked);
+        });
+    }
+    // Только если человек вошёл в какой-нибудь ИИ и не выключил проверку
+    function check(asked: string): void {
+        System.ask(["ai"], status => {
+            if (asked !== root.path || status.team.length === 0 || !status.rules.check_downloads)
+                return;
+            root.verdict = {};
+            System.ask(["ai", "check", asked], answer => {
+                if (asked === root.path)
+                    root.verdict = answer;
+            });
         });
     }
     function bytes(size: real): string {
@@ -60,8 +76,9 @@ Page {
             visible: root.fits && root.result === ""
             enabled: !System.busy
             icon: "install"
-            label: root.file?.installed ? "Обновить" : "Установить"
-            main: true
+            label: root.verdict?.verdict === "no" ? "Всё равно поставить" : root.file?.installed ? "Обновить" : "Установить"
+            // Пока ИИ смотрит или он против, кнопка не зовёт нажать
+            main: root.verdict === null || root.verdict.verdict === "ok" || root.verdict.verdict === "caution"
             onClicked: {
                 const file = root.file;
                 const action = file.kind === "deb" ? { do: "install-file", path: file.path, sha256: file.sha256 }
@@ -71,6 +88,15 @@ Page {
         }
     }
     Card { visible: root.result !== ""; title: root.result }
+
+    Card {
+        visible: root.verdict !== null && root.result === ""
+        title: ({ ok: "ИИ: можно ставить", caution: "ИИ: поставить можно, но учтите", no: "ИИ: ставить не стоит" })[root.verdict?.verdict]
+            ?? (root.verdict?.error ? "ИИ не проверил" : "ИИ проверяет файл")
+        note: root.verdict?.reason ?? root.verdict?.error ?? ""
+        border.width: root.verdict?.verdict === "no" ? 1 : 0
+        border.color: Theme.danger
+    }
 
     // Главный совет: та же программа, но с обновлениями
     Card {

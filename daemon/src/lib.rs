@@ -3,14 +3,20 @@
 //! Правило простое: всё, что меняет систему, делает sp-daemon и только из списка
 //! `action::Action`. Всё, что можно сделать без прав администратора, делает spctl.
 pub mod action;
+pub mod ai;
 pub mod apt;
 pub mod autostart;
+pub mod bus;
 pub mod catalog;
+pub mod claude;
 pub mod cmd;
 pub mod files;
+pub mod folder;
+pub mod relocate;
 pub mod games;
 pub mod journal;
 pub mod local;
+pub mod look;
 pub mod snapshots;
 pub mod users;
 pub mod vdf;

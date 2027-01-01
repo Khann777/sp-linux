@@ -32,7 +32,7 @@ Singleton {
             property bool quiet: false
             // Раз в день узнавать, есть ли обновления. Ставит их всегда человек
             property bool autoCheck: true
-            property list<string> pinned: ["firefox-esr", "foot", "thunar", "sp-games"]
+            property list<string> pinned: ["firefox-esr", "foot", "thunar", "sp-games", "sp-ai"]
         }
     }
 

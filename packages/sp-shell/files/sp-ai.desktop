@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ИИ
+GenericName=Помощник
+Comment=Помощник на Claude: просьбы словами, агенты, права
+Keywords=ии;помощник;клод;claude;ai;агент;
+Exec=sp-open ai
+Icon=sp-ai
+Categories=Utility;

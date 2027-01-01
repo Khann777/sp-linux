@@ -123,6 +123,27 @@ impl Daemon {
 }
 
 fn main() -> Res<()> {
+    // Установщик готовит место для ИИ: sp-daemon ai-space ГИГАБАЙТЫ ПОЛЬЗОВАТЕЛЬ
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // Установщик записывает, какой ИИ выбрали: sp-daemon ai-choice claude|chatgpt|gemini|none
+    if let [command, choice] = args.as_slice() {
+        if command == "ai-choice" {
+            if choice != "none" && sp::ai::providers::Provider::of(choice).is_none() { return Err("Нет такого ИИ".into()); }
+            std::fs::create_dir_all("/etc/sp-linux").map_err(|e| e.to_string())?;
+            return std::fs::write("/etc/sp-linux/ai-choice", format!("{choice}\n")).map_err(|e| e.to_string());
+        }
+    }
+    if args.first().is_some_and(|command| command == "ai-space") {
+        let [_, gb, user] = args.as_slice() else { return Err("Нужны размер и пользователь".into()) };
+        let gb: u32 = gb.parse().map_err(|_| "Размер - число гигабайт".to_string())?;
+        std::fs::create_dir_all(sp::ai::space::SHARED).map_err(|e| e.to_string())?;
+        sp::ai::space::prepare(user)?;
+        // Не вышло задать предел (диск не Btrfs) - установку это не останавливает
+        if gb > 0 {
+            if let Err(error) = sp::ai::space::set_limit(gb) { eprintln!("{error}"); }
+        }
+        return Ok(());
+    }
     for folder in ["/run/sp-daemon", "/var/log/sp-linux", sp::CACHE_DIR] {
         std::fs::create_dir_all(folder).map_err(|e| format!("{folder}: {e}"))?;
     }

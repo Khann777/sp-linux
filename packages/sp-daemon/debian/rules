@@ -21,6 +21,7 @@ override_dh_auto_install:
 	install -Dm755 files/sp-try.premount debian/sp-daemon/usr/share/initramfs-tools/scripts/local-premount/sp-try
 	../../scripts/rust-licenses.sh ../../daemon > debian/sp-daemon/usr/share/doc/sp-daemon/rust-libraries.txt
 	install -Dm755 files/42_sp-snapshots debian/sp-daemon/etc/grub.d/42_sp-snapshots
+	install -Dm644 files/claude-code.asc debian/sp-daemon/usr/share/sp-linux/claude-code.asc
 
 # Обновлением занимается сама служба, поэтому во время своего обновления она не перезапускается.
 # Новая версия заработает со следующего запуска: без дела служба выходит через минуту.

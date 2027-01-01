@@ -2,8 +2,9 @@
 //! Ответ всегда JSON, по одному на строку.
 use serde_json::{Value, json};
 use sp::action::Action;
+use sp::ai::{self, agents, reports, rules};
 use sp::local::{self, Local};
-use sp::{BUS_NAME, BUS_PATH, Res, apt, autostart, catalog, files, games, journal, snapshots};
+use sp::{Res, apt, autostart, bus, catalog, files, folder, games, journal, snapshots};
 use std::io::Write;
 
 const HELP: &str = "spctl: состояние и действия SP Linux
@@ -19,7 +20,9 @@ const HELP: &str = "spctl: состояние и действия SP Linux
   spctl games         игры Steam; play НОМЕР запускает игру
   spctl installed     установленные программы
   spctl journal       журнал действий
-  spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список";
+  spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список
+  spctl ai            состояние ИИ; check ФАЙЛ - проверить скачанное, team claude,gemini - кто отвечает
+  spctl agents        агенты; stop, remove НОМЕР, pause, resume";
 
 fn say(value: Value) {
     let mut out = std::io::stdout().lock();
@@ -30,32 +33,14 @@ fn show(percent: Option<u8>, text: &str) {
     say(json!({ "percent": percent, "text": text }));
 }
 
-fn proxy(connection: &zbus::blocking::Connection) -> Res<zbus::blocking::Proxy<'static>> {
-    zbus::blocking::Proxy::new(connection, BUS_NAME, BUS_PATH, BUS_NAME).map_err(explain)
-}
-fn explain(error: zbus::Error) -> String {
-    match error {
-        zbus::Error::MethodError(_, Some(text), _) => text,
-        other => format!("Служба sp-daemon не отвечает: {other}"),
-    }
-}
-fn bus() -> Res<zbus::blocking::Connection> {
-    zbus::blocking::Connection::system().map_err(explain)
+fn ask_daemon(action: &Action) -> Res<()> {
+    bus::ask_daemon(action, &show)
 }
 
-/// Передать действие службе и показывать ход работы
-fn ask_daemon(action: &Action) -> Res<()> {
-    let connection = bus()?;
-    let daemon = proxy(&connection)?;
-    let signals = daemon.receive_signal("Progress").map_err(explain)?;
-    std::thread::spawn(move || {
-        for signal in signals {
-            if let Ok((percent, text)) = signal.body().deserialize::<(i32, String)>() {
-                show(u8::try_from(percent).ok(), &text);
-            }
-        }
-    });
-    daemon.call_method("Run", &(serde_json::to_string(action).unwrap(),)).map(drop).map_err(explain)
+fn read_line() -> Res<String> {
+    let mut text = String::new();
+    std::io::stdin().read_line(&mut text).map_err(|e| e.to_string())?;
+    Ok(text.trim().to_string())
 }
 
 fn perform(text: &str) -> Res<()> {
@@ -79,8 +64,8 @@ fn updates() -> Res<Value> {
 }
 
 fn status() -> Res<Value> {
-    let connection = bus()?;
-    let text: String = proxy(&connection)?.call("Status", &()).map_err(explain)?;
+    let connection = bus::connect()?;
+    let text: String = bus::proxy(&connection)?.call("Status", &()).map_err(bus::explain)?;
     let mut value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let part = snapshots::root_part();
     value["supported"] = json!(part.is_some());
@@ -89,20 +74,37 @@ fn status() -> Res<Value> {
     Ok(value)
 }
 
+fn provider(id: &str) -> Res<ai::providers::Provider> { ai::providers::Provider::of(id).ok_or_else(|| "Нет такого ИИ".into()) }
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let work = match args[..] {
         ["do"] => {
-            let mut text = String::new();
-            let read = std::io::stdin().read_line(&mut text).map_err(|e| e.to_string());
-            Some(read.and_then(|_| perform(text.trim())))
+            Some(read_line().and_then(|text| perform(&text)))
         }
         ["refresh"] => Some(refresh(false)),
         ["refresh", "--old"] => Some(refresh(true)),
         ["upgrade"] => Some(ask_daemon(&Action::Upgrade).and_then(|()| local::upgrade(&show))),
+        ["ai", "login", id] => Some(provider(id).and_then(|ai| ai::login::run(ai, false, &say))),
+        ["ai", "login", id, "paid"] => Some(provider(id).and_then(|ai| ai::login::run(ai, true, &say))),
+        ["ai", "undo", id] => Some(reports::undo(id, &show)),
+        ["agents", "start"] => Some(read_line().and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string())).and_then(|task| agents::start(&task).map(drop))),
         _ => None,
     };
+    // Эти команды сами ведут разговор через стандартный ввод и вывод
+    let talk = match args[..] {
+        ["ai", "chat"] => Some(ai::assistant::run(say)),
+        ["ai-tools", socket] => Some(ai::tools::relay(socket)),
+        ["agents", "run", id] => Some(agents::run(id)),
+        ["utility", "run", id] => Some(ai::utility::run(id, false)),
+        ["utility", "try", draft] => Some(ai::utility::run(draft, true)),
+        _ => None,
+    };
+    if let Some(result) = talk {
+        if let Err(error) = &result { eprintln!("{error}"); }
+        std::process::exit(result.is_err() as i32);
+    }
     if let Some(result) = work {
         say(json!({ "done": true, "ok": result.is_ok(), "error": result.as_ref().err() }));
         std::process::exit(result.is_err() as i32);
@@ -123,6 +125,23 @@ fn main() {
         ["autostart", "off", id] => autostart::switch(id, false).map(|()| json!(autostart::list())),
         ["autostart", "add", id] => autostart::add(id).map(|()| json!(autostart::list())),
         ["autostart", "remove", id] => autostart::remove(id).map(|()| json!(autostart::list())),
+        ["ai"] => Ok(json!(ai::status())),
+        ["ai", "reports"] => Ok(json!(reports::all().into_iter().take(100).collect::<Vec<_>>())),
+        ["ai", "check", path] => ai::check::file(path).map(|verdict| json!(verdict)),
+        ["ai", "logout", id] => provider(id).and_then(ai::login::out).map(|()| json!(ai::status())),
+        ["ai", "team", names] => rules::set_team(names).map(|()| json!(ai::status())),
+        ["ai", "revoke", kind] => rules::revoke(kind).map(|()| json!(ai::status())),
+        ["ai", "check-downloads", value] => rules::set_check_downloads(value).map(|()| json!(ai::status())),
+        ["ai", "access", level] => rules::set_access(level).map(|()| json!(ai::status())),
+        ["ai", "model", name] => rules::set_model(name).map(|()| json!(ai::status())),
+        ["ai", "budget", sum] => rules::set_budget(sum).map(|()| json!(ai::status())),
+        ["ai", "clear"] => reports::clear().map(|()| json!([])),
+        ["folders", path] => folder::folders(path),
+        ["agents"] => Ok(json!(agents::list())),
+        ["agents", "stop", id] => agents::stop(id).map(|()| json!(agents::list())),
+        ["agents", "remove", id] => agents::remove(id).map(|()| json!(agents::list())),
+        ["agents", "pause"] => agents::pause(true).map(|()| json!({})),
+        ["agents", "resume"] => agents::pause(false).map(|()| json!({})),
         _ => { println!("{HELP}"); return; }
     };
     match answer {
