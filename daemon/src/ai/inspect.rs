@@ -34,11 +34,11 @@ pub fn diagnose(area: &str) -> Res<Value> {
             "ядро": kernel(), "железо": devices() }),
         "network" => json!({
             "устройства": output(&["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"], 20),
-            "радио": output(&["nmcli", "radio"], 5), "блокировки": output(&["rfkill", "list"], 20),
+            "радио": output(&["nmcli", "radio"], 5), "блокировки": output(&["/usr/sbin/rfkill", "list"], 20),
             "связь": output(&["nmcli", "networking", "connectivity", "check"], 3),
             "журнал NetworkManager": log("NetworkManager"), "ядро": kernel(), "железо": devices() }),
         "bluetooth" => json!({
-            "состояние": output(&["bluetoothctl", "show"], 30), "блокировки": output(&["rfkill", "list"], 20),
+            "состояние": output(&["bluetoothctl", "show"], 30), "блокировки": output(&["/usr/sbin/rfkill", "list"], 20),
             "журнал": log("bluetooth"), "ядро": kernel() }),
         "system" => json!({
             "ошибки с запуска": output(&["journalctl", "-b", "-p", "err", "--no-pager", "-n", "80"], 80),
@@ -197,7 +197,7 @@ pub fn health() -> Value {
         }
     }
     let disks: Vec<String> = output(&["udisksctl", "dump"], 5000).lines()
-        .filter(|line| ["/drives/", "Model:", "SmartFailing:", "SmartTemperature:", "SmartNumBadSectors:", "SmartCriticalWarning:", "SmartPercentUsed:", "SmartPowerOnSeconds:"].iter().any(|key| line.contains(key)))
+        .filter(|line| line.starts_with("/org/freedesktop/UDisks2/drives/") || ["Model:", "SmartFailing:", "SmartTemperature:", "SmartNumBadSectors:", "SmartCriticalWarning:", "SmartPercentUsed:", "SmartPowerOnSeconds:"].iter().any(|key| line.contains(key)))
         .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" ")).take(80).collect();
     json!({
         "температуры, °C (датчик, подпись, значение)": temperatures,
@@ -246,9 +246,10 @@ pub fn snapshots() -> Res<Value> {
 
 /// Снимок всех экранов. Возвращается картинкой, на диске не остаётся
 pub fn screen(folder: &Path) -> Res<String> {
-    let file = folder.join("screen.jpg");
+    // PNG: grim в Debian собран без JPEG
+    let file = folder.join("screen.png");
     let path = file.to_string_lossy().into_owned();
-    let taken = cmd::run(&["grim", "-t", "jpeg", "-q", "80", "-s", "0.75", &path]);
+    let taken = cmd::run(&["grim", "-s", "0.6", &path]);
     let data = taken.and_then(|_| cmd::run(&["base64", "-w0", &path]));
     let _ = fs::remove_file(&file);
     Ok(format!("{}{}", super::tools::IMAGE, data?.trim()))

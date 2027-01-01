@@ -67,7 +67,7 @@ pub fn list(role: &Role) -> Value {
 }
 
 /// Так начинается ответ инструмента, который вернул картинку, а не текст
-pub const IMAGE: &str = "image/jpeg;base64,";
+pub const IMAGE: &str = "image/png;base64,";
 
 type Call = Arc<dyn Fn(&str, &Value) -> Res<String> + Send + Sync>;
 
@@ -107,7 +107,7 @@ pub fn serve(stream: UnixStream, role: Role, call: Call) {
                     let failed = result.is_err();
                     let text = object(result.unwrap_or_else(|error| error));
                     let content = match text.strip_prefix(IMAGE).filter(|_| !failed) {
-                        Some(data) => json!({ "type": "image", "mimeType": "image/jpeg", "data": data }),
+                        Some(data) => json!({ "type": "image", "mimeType": "image/png", "data": data }),
                         None => json!({ "type": "text", "text": text }),
                     };
                     answer(&output, &id, json!({ "result": { "content": [content], "isError": failed } }));

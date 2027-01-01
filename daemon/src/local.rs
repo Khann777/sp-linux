@@ -101,7 +101,7 @@ impl Local {
             Self::Wireless { device, on } => {
                 let state = if *on { "on" } else { "off" };
                 if device == "wifi" { return cmd::run(&["nmcli", "radio", "wifi", state]).map(drop); }
-                if *on { let _ = cmd::run(&["rfkill", "unblock", "bluetooth"]); }
+                if *on { let _ = cmd::run(&["/usr/sbin/rfkill", "unblock", "bluetooth"]); }
                 cmd::run(&["bluetoothctl", "power", state]).map(drop)
             }
             Self::MoveToDisk { from, to } => { progress(None, "Копирую и сверяю"); relocate::out(from, to) }
