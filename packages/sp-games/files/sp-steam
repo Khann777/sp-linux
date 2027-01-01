@@ -1,0 +1,17 @@
+#!/bin/sh
+# Запускает Steam. Отличие от обычного запуска одно: если в разделе «Игры» включён показ
+# FPS, игры узнают о нём через переменные MANGOHUD.
+config="${XDG_CONFIG_HOME:-$HOME/.config}/sp-linux"
+if grep -qE '^fps = (simple|full)$' "$config/games.conf" 2>/dev/null; then
+  export MANGOHUD=1 MANGOHUD_CONFIGFILE="$config/fps.conf"
+fi
+
+# При первом запуске Steam кладёт в домашнюю папку свой ярлык, и он обходит этот скрипт.
+# Если там уже лежит наш, Steam его не трогает.
+mine="${XDG_DATA_HOME:-$HOME/.local/share}/applications/steam.desktop"
+if [ -L "$mine" ] || ! [ -e "$mine" ]; then
+  mkdir -p "${mine%/*}"
+  rm -f "$mine"
+  cp /usr/share/sp-linux/applications/steam.desktop "$mine"
+fi
+exec /usr/games/steam "$@"

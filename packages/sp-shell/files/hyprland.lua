@@ -50,6 +50,7 @@ hl.animation({ leaf = "global", enabled = true, speed = 2, bezier = "sp" })
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 2, bezier = "sp", style = "popin 92%" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "sp", style = "slide" })
 
+dofile("/usr/share/sp-linux/games.lua")
 dofile("/usr/share/sp-linux/desks.lua")
 
 -- Клавиши. SUPER - клавиша с логотипом Windows
@@ -85,8 +86,9 @@ key("terminal", app("foot"))
 key("browser", app("firefox-esr"))
 key("files", app("thunar"))
 key("settings", app("sp-open settings"))
+key("games", app("sp-open games"))
 -- Окна оболочки
-for _, name in ipairs({ "overview", "keys", "notifications", "control", "lock" }) do
+for _, name in ipairs({ "overview", "keys", "notifications", "control", "lock", "fps" }) do
     key(name, hl.dsp.global("sp:" .. name))
 end
 

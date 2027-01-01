@@ -1,6 +1,6 @@
 //! Полный список того, что служба умеет делать с системой. Другого пути нет:
 //! запрос, который не совпал ни с одной строкой, отклоняется при разборе.
-use crate::{Progress, Res, apt, catalog, files, snapshots, users};
+use crate::{Progress, Res, apt, catalog, files, games, snapshots, users};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -15,6 +15,8 @@ pub enum Action {
     Remove { package: String },
     /// Скачанный файл .deb. Сумма доказывает, что ставим тот файл, который показали человеку
     InstallFile { path: String, sha256: String },
+    /// Steam, 32-битные библиотеки для игр и показ FPS
+    GamesInstall,
     SnapshotCreate { note: String },
     SnapshotDelete { id: String },
     /// Вернуть систему к снимку, сработает после перезагрузки
@@ -38,6 +40,7 @@ impl Action {
             Self::Install { package } => format!("Установить {package}"),
             Self::Remove { package } => format!("Удалить {package}"),
             Self::InstallFile { path, .. } => format!("Установить файл {}", files::file_name(path)),
+            Self::GamesInstall => "Установить Steam".into(),
             Self::SnapshotCreate { note } if note.is_empty() => "Сделать снимок системы".into(),
             Self::SnapshotCreate { note } => format!("Сделать снимок системы: {note}"),
             Self::SnapshotDelete { id } => format!("Удалить снимок от {}", snapshots::date(id)),
@@ -59,7 +62,7 @@ impl Action {
         match self {
             Self::Refresh => "org.splinux.refresh",
             Self::Upgrade | Self::SnapshotCreate { .. } => "org.splinux.update",
-            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } => "org.splinux.software",
+            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall => "org.splinux.software",
             Self::SnapshotDelete { .. } | Self::Rollback { .. } | Self::KeepTry => "org.splinux.rollback",
             Self::UserAdd { .. } | Self::UserRemove { .. } | Self::UserPassword { .. } | Self::UserAdmin { .. } => "org.splinux.users",
             Self::Keyboard { .. } => "org.splinux.keyboard",
@@ -71,6 +74,7 @@ impl Action {
         match self {
             Self::Install { package } => Some(Self::Remove { package: package.clone() }),
             Self::Remove { package } => Some(Self::Install { package: package.clone() }),
+            Self::GamesInstall => Some(Self::Remove { package: "sp-games".into() }),
             Self::UserAdmin { login, admin } => Some(Self::UserAdmin { login: login.clone(), admin: !admin }),
             _ => None,
         }
@@ -116,6 +120,7 @@ impl Action {
                 snapshots::create_if_supported(&format!("Перед установкой {}", files::file_name(path)))?;
                 apt::install(&copy.path, progress)
             }
+            Self::GamesInstall => games::install(progress),
             Self::SnapshotCreate { note } => snapshots::create(if note.is_empty() { "Сделан вручную" } else { note }, false).map(drop),
             Self::SnapshotDelete { id } => snapshots::delete(id),
             Self::Rollback { id } => snapshots::rollback(id),

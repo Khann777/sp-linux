@@ -15,3 +15,4 @@
 1. Поднять версии в `packages/*/debian/changelog`, собрать пакеты: `scripts/build-packages.sh ПАПКА`.
 2. `gpg --import sp-linux-signing.key`, затем `scripts/make-repo.sh ПАПКА КОПИЯ_ВЕТКИ_PACKAGES`.
 3. Проверить обновление в виртуалке, потом отправить ветку `packages` на GitHub.
+4. Только после этого раздавать новый образ: `sp-games` (Steam по кнопке) есть лишь в источнике.

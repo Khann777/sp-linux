@@ -8,10 +8,12 @@ pub mod autostart;
 pub mod catalog;
 pub mod cmd;
 pub mod files;
+pub mod games;
 pub mod journal;
 pub mod local;
 pub mod snapshots;
 pub mod users;
+pub mod vdf;
 
 /// Ошибка - это готовая фраза для человека.
 pub type Res<T> = Result<T, String>;

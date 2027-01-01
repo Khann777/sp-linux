@@ -4,6 +4,7 @@ use crate::Res;
 use serde::{Deserialize, Serialize};
 use std::fs::OpenOptions;
 use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 /// Лежит в @log: откат системы журнал не стирает.
@@ -42,7 +43,9 @@ pub fn personal() -> PathBuf {
 pub fn write(path: &Path, entry: &Entry) -> Res<()> {
     let result = (|| {
         std::fs::create_dir_all(path.parent().unwrap())?;
-        let mut file = OpenOptions::new().create(true).append(true).open(path)?;
+        // В личном могут быть параметры запуска игр: другим его читать незачем
+        let mode = if path == Path::new(SYSTEM) { 0o644 } else { 0o600 };
+        let mut file = OpenOptions::new().create(true).append(true).mode(mode).open(path)?;
         writeln!(file, "{}", serde_json::to_string(entry)?)
     })();
     result.map_err(|e| format!("Не удалось записать в журнал: {e}"))

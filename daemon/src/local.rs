@@ -1,6 +1,6 @@
 //! Программы одного пользователя: Flathub, AppImage, архивы. Права администратора не нужны,
 //! лежат они в домашней папке, поэтому откат системы их не затрагивает.
-use crate::{Progress, Res, catalog, cmd, files, journal};
+use crate::{Progress, Res, catalog, cmd, files, games, journal};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +14,9 @@ pub enum Local {
     FileInstall { path: String, sha256: String, name: String, program: String },
     FileRemove { id: String },
     Unpack { path: String },
+    /// Версия Proton и параметры запуска игры. old - что было, для кнопки «Отменить»
+    GameChange { id: String, new: games::Choice, old: games::Choice },
+    SteamStop,
 }
 
 impl Local {
@@ -23,6 +26,8 @@ impl Local {
             Self::FlathubRemove { name, .. } => format!("Удалить {name}"),
             Self::FileInstall { name, .. } => format!("Установить {name} из файла"),
             Self::FileRemove { id } => format!("Удалить {}", read_meta(id).map_or(id.clone(), |meta| meta.name)),
+            Self::GameChange { id, .. } => format!("Изменить запуск {}", games::name(id).unwrap_or_else(|| "игры".into())),
+            Self::SteamStop => "Закрыть Steam".into(),
             Self::Unpack { path } => format!("Распаковать {}", files::file_name(path)),
         }
     }
@@ -30,6 +35,7 @@ impl Local {
         match self {
             Self::FlathubInstall { package, name } => Some(Self::FlathubRemove { package: package.clone(), name: name.clone() }),
             Self::FlathubRemove { package, name } => Some(Self::FlathubInstall { package: package.clone(), name: name.clone() }),
+            Self::GameChange { id, new, old } => Some(Self::GameChange { id: id.clone(), new: old.clone(), old: new.clone() }),
             Self::FileInstall { name, .. } => Some(Self::FileRemove { id: slug(name) }),
             _ => None,
         }
@@ -49,6 +55,8 @@ impl Local {
             }
             Self::FileInstall { path, sha256, name, program } => install_file(path, sha256, name, program, progress),
             Self::FileRemove { id } => remove_file(id),
+            Self::GameChange { id, new, old } => games::change(id, new, old, progress),
+            Self::SteamStop => games::stop(progress),
             Self::Unpack { path } => { progress(None, "Распаковываю"); files::unpack_near(path).map(drop) }
         }
     }

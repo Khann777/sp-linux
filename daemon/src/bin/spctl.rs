@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use sp::action::Action;
 use sp::local::{self, Local};
-use sp::{BUS_NAME, BUS_PATH, Res, apt, autostart, catalog, files, journal, snapshots};
+use sp::{BUS_NAME, BUS_PATH, Res, apt, autostart, catalog, files, games, journal, snapshots};
 use std::io::Write;
 
 const HELP: &str = "spctl: состояние и действия SP Linux
@@ -16,6 +16,7 @@ const HELP: &str = "spctl: состояние и действия SP Linux
   spctl plan ПАКЕТ    что изменит установка пакета
   spctl rights ИМЯ    права программы Flathub
   spctl inspect ФАЙЛ  что внутри скачанного файла
+  spctl games         игры Steam; play НОМЕР запускает игру
   spctl installed     установленные программы
   spctl journal       журнал действий
   spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список";
@@ -60,7 +61,9 @@ fn ask_daemon(action: &Action) -> Res<()> {
 fn perform(text: &str) -> Res<()> {
     if let Ok(action) = serde_json::from_str::<Local>(text) { return local::perform(&action, &show); }
     let action: Action = serde_json::from_str(text).map_err(|_| "Такого действия нет".to_string())?;
-    ask_daemon(&action)
+    ask_daemon(&action)?;
+    if matches!(&action, Action::Remove { package } if package == "sp-games") { games::forget_shortcut(); }
+    Ok(())
 }
 
 fn refresh(only_old: bool) -> Res<()> {
@@ -111,6 +114,8 @@ fn main() {
         ["plan", package] => apt::check_name(package).and_then(|()| apt::plan(&["install", package])).map(|plan| json!(plan)),
         ["rights", package] => local::flathub_rights(package).map(|rights| json!(rights)),
         ["inspect", path] => files::inspect(path).map(|report| json!(report)),
+        ["games"] => Ok(json!(games::library())),
+        ["games", "play", id] => games::play(id).map(|()| json!({})),
         ["installed"] => Ok(json!(local::installed())),
         ["journal"] => Ok(json!(journal::read(200))),
         ["autostart"] => Ok(json!(autostart::list())),

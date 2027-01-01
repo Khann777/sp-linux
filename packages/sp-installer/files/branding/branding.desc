@@ -10,10 +10,10 @@ navigation: widget
 strings:
   productName: "SP Linux"
   shortProductName: "SP Linux"
-  version: "0.3"
-  shortVersion: "0.3"
-  versionedName: "SP Linux 0.3"
-  shortVersionedName: "SP Linux 0.3"
+  version: "0.4"
+  shortVersion: "0.4"
+  versionedName: "SP Linux 0.4"
+  shortVersionedName: "SP Linux 0.4"
   bootloaderEntryName: "SP Linux"
   productUrl: "https://github.com/Khann777/sp-linux"
 images:
