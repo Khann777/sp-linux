@@ -146,7 +146,8 @@ impl Core {
         let mut ready: Vec<Ready> = vec![];
         for (index, step) in steps.iter().enumerate() {
             let step: Step = serde_json::from_value(step.clone()).map_err(|e| format!("Шаг {}: {e}", index + 1))?;
-            if let Step::Files { folder, .. } = &step { self.open_folder(folder)?; }
+            // Отдельный вопрос про папку нужен, только если без него её и читать нельзя
+            if let Step::Files { folder, .. } = &step { self.readable(folder, true)?; }
             let step = step.prepare().and_then(|ready| ready.check().map(|()| ready)).map_err(|e| format!("Шаг {}: {e}", index + 1))?;
             ready.push(step);
         }
