@@ -11,6 +11,8 @@ Singleton {
     readonly property string folder: `${Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"}/sp-linux`
     // Монитор, на котором сейчас игра. Пусто: никто не играет
     property string monitor: ""
+    // Пока идёт игра, агенты ИИ замирают и не отнимают у неё процессор
+    onMonitorChanged: Quickshell.execDetached(["spctl", "agents", monitor === "" ? "resume" : "pause"])
 
     readonly property var basic: ({ mode: "on", monitor: "", confine: "off", vrr: "off", tearing: "off", fps: "off", place: "top-left", hidden: "off" })
     property var values: basic

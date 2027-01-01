@@ -128,6 +128,7 @@ fn main() {
         ["ai", "check", path] => ai::check::file(path).map(|verdict| json!(verdict)),
         ["ai", "logout"] => ai::login::out().map(|()| json!(ai::status())),
         ["ai", "revoke", kind] => rules::revoke(kind).map(|()| json!(ai::status())),
+        ["ai", "check-downloads", value] => rules::set_check_downloads(value).map(|()| json!(ai::status())),
         ["ai", "access", level] => rules::set_access(level).map(|()| json!(ai::status())),
         ["ai", "model", name] => rules::set_model(name).map(|()| json!(ai::status())),
         ["ai", "budget", sum] => rules::set_budget(sum).map(|()| json!(ai::status())),

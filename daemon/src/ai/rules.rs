@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 pub struct Rules {
     /// Виды действий, которые можно выполнять без вопроса: look, volume, folder:/home/…
     pub always: BTreeSet<String>,
+    /// Показывать скачанные файлы Claude перед установкой
+    pub check_downloads: bool,
     /// Что помощник читает без вопроса
     pub access: Access,
     /// Модель Claude. Пусто - решает Claude Code
@@ -18,7 +20,7 @@ pub struct Rules {
     pub budget: f64,
 }
 impl Default for Rules {
-    fn default() -> Self { Self { always: BTreeSet::new(), access: Access::Home, model: String::new(), budget: 5.0 } }
+    fn default() -> Self { Self { always: BTreeSet::new(), access: Access::Home, check_downloads: true, model: String::new(), budget: 5.0 } }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
@@ -86,6 +88,9 @@ pub fn revoke(kind: &str) -> Res<()> {
 pub fn set_model(model: &str) -> Res<()> {
     if !MODELS.contains(&model) { return Err("Нет такой модели".into()); }
     write(&Rules { model: model.into(), ..read() })
+}
+pub fn set_check_downloads(value: &str) -> Res<()> {
+    write(&Rules { check_downloads: value == "on", ..read() })
 }
 pub fn set_access(access: &str) -> Res<()> {
     let access: Access = serde_json::from_value(access.into()).map_err(|_| "Нет такого уровня доступа")?;

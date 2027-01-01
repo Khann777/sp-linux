@@ -135,6 +135,17 @@ Page {
 
     Card {
         visible: root.rules !== null
+        title: "Проверка скачанного"
+        SwitchRow {
+            label: "Показывать скачанные файлы Claude перед установкой"
+            note: "Уходит не сам файл, а сведения о нём: имя, откуда скачан, подпись, права. Это совет, антивирус он не заменяет"
+            on: root.rules?.check_downloads ?? false
+            onClicked: root.change(["check-downloads", on ? "off" : "on"])
+        }
+    }
+
+    Card {
+        visible: root.rules !== null
         title: "Разрешено без вопроса"
         note: root.rules?.always.length === 0 && Assistant.session.length === 0 ? "Ничего: помощник спрашивает каждый раз" : ""
         Repeater {
