@@ -390,7 +390,7 @@ pub fn problem(text: &str) -> String {
 fn system() -> Value {
     let read = |path: &str| std::fs::read_to_string(path).unwrap_or_default();
     let memory = read("/proc/meminfo");
-    let megabytes = |key: &str| memory.lines().find_map(|line| line.strip_prefix(key)?.split_whitespace().nth(1)?.parse::<u64>().ok()).unwrap_or(0) / 1024;
+    let megabytes = |key: &str| memory.lines().find_map(|line| line.strip_prefix(key)?.split_whitespace().next()?.parse::<u64>().ok()).unwrap_or(0) / 1024;
     let disk = cmd::run(&["df", "--output=size,avail,pcent", "-BG", "/"]).unwrap_or_default();
     json!({
         "version": env!("CARGO_PKG_VERSION"), "memory_mb": { "total": megabytes("MemTotal:"), "available": megabytes("MemAvailable:") },

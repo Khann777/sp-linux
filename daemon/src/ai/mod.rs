@@ -97,7 +97,7 @@ pub fn status() -> Status {
         space: space::usage(),
         game: !crate::games::playing().is_empty(),
         month: reports::all().iter().filter(|r| this_month(r.time)).map(|r| r.cost).sum::<f64>()
-            + agents::spent(this_month),
+            + agents::spent(this_month) + 0.0,
     }
 }
 
