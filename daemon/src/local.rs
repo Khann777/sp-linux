@@ -1,6 +1,6 @@
 //! Программы одного пользователя: Flathub, AppImage, архивы. Права администратора не нужны,
 //! лежат они в домашней папке, поэтому откат системы их не затрагивает.
-use crate::{Progress, Res, catalog, cmd, files, games, journal};
+use crate::{Progress, Res, ai, autostart, catalog, cmd, files, folder, games, journal, look};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,6 +17,13 @@ pub enum Local {
     /// Версия Proton и параметры запуска игры. old - что было, для кнопки «Отменить»
     GameChange { id: String, new: games::Choice, old: games::Choice },
     SteamStop,
+    Look { new: look::Look, old: look::Look },
+    Volume { new: u8, old: u8 },
+    Autostart { id: String, on: bool },
+    /// Перенос файлов внутри одной папки
+    MoveFiles { folder: PathBuf, moves: Vec<folder::Move> },
+    /// Утилита, которую написал помощник: черновик становится программой с ярлыком
+    UtilityInstall { draft: String, name: String },
 }
 
 impl Local {
@@ -28,6 +35,14 @@ impl Local {
             Self::FileRemove { id } => format!("Удалить {}", read_meta(id).map_or(id.clone(), |meta| meta.name)),
             Self::GameChange { id, .. } => format!("Изменить запуск {}", games::name(id).unwrap_or_else(|| "игры".into())),
             Self::SteamStop => "Закрыть Steam".into(),
+            Self::Look { new, .. } => new.title(),
+            Self::Volume { new, .. } => format!("Громкость {new}%"),
+            Self::Autostart { id, on } => {
+                let name = autostart::list().into_iter().find(|item| item.id == *id).map_or(id.clone(), |item| item.name);
+                if *on { format!("Запускать {name} вместе с системой") } else { format!("Не запускать {name} вместе с системой") }
+            }
+            Self::MoveFiles { folder, moves } => format!("Перенести файлы в папке {}: {}", folder::show(folder), moves.len()),
+            Self::UtilityInstall { name, .. } => format!("Установить утилиту {name}"),
             Self::Unpack { path } => format!("Распаковать {}", files::file_name(path)),
         }
     }
@@ -37,6 +52,13 @@ impl Local {
             Self::FlathubRemove { package, name } => Some(Self::FlathubInstall { package: package.clone(), name: name.clone() }),
             Self::GameChange { id, new, old } => Some(Self::GameChange { id: id.clone(), new: old.clone(), old: new.clone() }),
             Self::FileInstall { name, .. } => Some(Self::FileRemove { id: slug(name) }),
+            Self::Look { new, old } => Some(Self::Look { new: old.clone(), old: new.clone() }),
+            Self::Volume { new, old } => Some(Self::Volume { new: *old, old: *new }),
+            Self::Autostart { id, on } => Some(Self::Autostart { id: id.clone(), on: !on }),
+            Self::MoveFiles { folder, moves } => Some(Self::MoveFiles { folder: folder.clone(),
+                moves: moves.iter().rev().map(|item| folder::Move { from: item.to.clone(), to: item.from.clone() }).collect() }),
+            // Новую версию поверх прежней так не отменить: удалилась бы вся программа
+            Self::UtilityInstall { name, .. } if read_meta(&slug(name)).is_none() => Some(Self::FileRemove { id: slug(name) }),
             _ => None,
         }
     }
@@ -57,6 +79,11 @@ impl Local {
             Self::FileRemove { id } => remove_file(id),
             Self::GameChange { id, new, old } => games::change(id, new, old, progress),
             Self::SteamStop => games::stop(progress),
+            Self::Look { new, .. } => look::change(new),
+            Self::Volume { new, .. } => look::set_volume(*new),
+            Self::Autostart { id, on } => autostart::switch(id, *on),
+            Self::MoveFiles { folder, moves } => folder::move_files(&folder::check(&folder.to_string_lossy())?, moves),
+            Self::UtilityInstall { draft, name } => ai::utility::install(draft, name),
             Self::Unpack { path } => { progress(None, "Распаковываю"); files::unpack_near(path).map(drop) }
         }
     }
@@ -154,20 +181,25 @@ fn explain_rights(text: &str) -> Vec<String> {
 
 // AppImage и архивы: папка программы, ярлык и запись о ней
 
-#[derive(Serialize, Deserialize)]
-struct Meta {
-    name: String,
-    version: String,
-    source: String,
+#[derive(Serialize, Deserialize, Default)]
+pub struct Meta {
+    pub name: String,
+    pub version: String,
+    pub source: String,
+    /// Утилиту написал ИИ: она всегда запускается в песочнице
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub utility: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub network: bool,
 }
 
 fn data_home() -> PathBuf {
     std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| Path::new(&std::env::var("HOME").unwrap_or_default()).join(".local/share"))
 }
-fn apps_folder() -> PathBuf {
+pub fn apps_folder() -> PathBuf {
     data_home().join("sp-apps")
 }
-fn shortcut(id: &str) -> PathBuf {
+pub fn shortcut(id: &str) -> PathBuf {
     data_home().join(format!("applications/sp-app-{id}.desktop"))
 }
 
@@ -178,7 +210,7 @@ pub fn slug(name: &str) -> String {
     if text.is_empty() { "program".into() } else { text }
 }
 
-fn read_meta(id: &str) -> Option<Meta> {
+pub fn read_meta(id: &str) -> Option<Meta> {
     serde_json::from_str(&fs::read_to_string(apps_folder().join(id).join("info.json")).ok()?).ok()
 }
 
@@ -206,7 +238,7 @@ fn install_file(path: &str, sha256: &str, name: &str, program: &str, progress: P
         _ => return Err("Выберите, какую программу из архива запускать".into()),
     };
     if !folder.join(&program).exists() { return Err("Внутри нет программы, которую нужно запускать".into()); }
-    let meta = Meta { name: name.into(), version: report.version, source: files::file_name(path).into() };
+    let meta = Meta { name: name.into(), version: report.version, source: files::file_name(path).into(), ..Meta::default() };
     fs::write(new.join("info.json"), serde_json::to_string(&meta).unwrap()).map_err(|e| e.to_string())?;
 
     let place = apps_folder().join(&id);
@@ -331,10 +363,10 @@ fn debian_programs() -> Vec<Installed> {
 
 /// Выполнить и записать в личный журнал
 pub fn perform(action: &Local, progress: Progress) -> Res<()> {
-    let title = action.title();
+    // Название и отмену узнаём заранее: после удаления спросить уже не у кого
+    let (title, undo) = (action.title(), action.undo().map(|undo| serde_json::to_value(undo).unwrap()));
     let result = action.execute(progress);
     let user = std::env::var("USER").unwrap_or_default();
-    let undo = action.undo().map(|undo| serde_json::to_value(undo).unwrap());
     journal::write(&journal::personal(), &journal::Entry::new(&user, title, undo, &result))?;
     result
 }

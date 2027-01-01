@@ -192,7 +192,7 @@ fn stage(log: &str, running: bool) -> String {
     if line.contains("Extracting") || line.contains("Installing") { "Распаковываю скачанное".into() } else { String::new() }
 }
 /// Steam запускает игру так: reaper SteamLaunch AppId=570 -- ...
-fn playing() -> String {
+pub fn playing() -> String {
     processes().filter(|(_, line)| line.iter().any(|part| part == "SteamLaunch"))
         .find_map(|(_, line)| line.iter().find_map(|part| part.strip_prefix("AppId=").map(String::from))).unwrap_or_default()
 }
