@@ -71,6 +71,14 @@ pub const IMAGE: &str = "image/jpeg;base64,";
 
 type Call = Arc<dyn Fn(&str, &Value) -> Res<String> + Send + Sync>;
 
+/// Gemini CLI принимает только объект: список в ответе инструмента он считает ошибкой
+fn object(text: String) -> String {
+    match serde_json::from_str::<Value>(&text) {
+        Ok(list @ Value::Array(_)) => json!({ "results": list }).to_string(),
+        _ => text,
+    }
+}
+
 /// Обслуживать одно подключение, пока Claude Code его не закроет
 pub fn serve(stream: UnixStream, role: Role, call: Call) {
     let Ok(output) = stream.try_clone() else { return };
@@ -97,7 +105,7 @@ pub fn serve(stream: UnixStream, role: Role, call: Call) {
                 std::thread::spawn(move || {
                     let result = call(&name, &args);
                     let failed = result.is_err();
-                    let text = result.unwrap_or_else(|error| error);
+                    let text = object(result.unwrap_or_else(|error| error));
                     let content = match text.strip_prefix(IMAGE).filter(|_| !failed) {
                         Some(data) => json!({ "type": "image", "mimeType": "image/jpeg", "data": data }),
                         None => json!({ "type": "text", "text": text }),

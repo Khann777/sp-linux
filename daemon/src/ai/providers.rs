@@ -185,7 +185,8 @@ pub fn read(ai: Provider, event: &Value, out: &mut Out) -> Option<String> {
                 _ => {}
             }
         }
-        (Chatgpt, "turn.completed") => out.finished = true,
+        // Codex пишет «error» и о временных сбоях, после которых ответ всё же приходит
+        (Chatgpt, "turn.completed") => { out.finished = true; out.error.clear(); }
         (Chatgpt, "turn.failed") => { out.finished = true; out.error = text(&event["error"]["message"]); }
         (Chatgpt, "error") => out.error = text(&event["message"]),
         (Gemini, "init") => out.session = text(&event["session_id"]),
@@ -362,7 +363,8 @@ mod tests {
             r#"{"type":"result","subtype":"success","result":"да","total_cost_usd":0.5}"#]);
         assert_eq!((out.session.as_str(), out.text.as_str(), out.cost, out.finished, said.len()), ("a", "да", 0.5, true, 1));
         let (out, said) = feed(Chatgpt, &[r#"{"type":"thread.started","thread_id":"b"}"#,
-            r#"{"type":"item.completed","item":{"type":"agent_message","text":"да"}}"#, r#"{"type":"turn.completed"}"#]);
+            r#"{"type":"error","message":"повторяю"}"#, r#"{"type":"item.completed","item":{"type":"agent_message","text":"да"}}"#, r#"{"type":"turn.completed"}"#]);
+        assert!(out.error.is_empty());
         assert_eq!((out.session.as_str(), out.text.as_str(), out.finished, said), ("b", "да", true, vec!["да".to_string()]));
         let (out, said) = feed(Gemini, &[r#"{"type":"init","session_id":"c"}"#, r#"{"type":"message","role":"user","content":"x"}"#,
             r#"{"type":"message","role":"assistant","content":"д","delta":true}"#, r#"{"type":"message","role":"assistant","content":"а","delta":true}"#,
