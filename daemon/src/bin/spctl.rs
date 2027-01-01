@@ -21,7 +21,7 @@ const HELP: &str = "spctl: состояние и действия SP Linux
   spctl installed     установленные программы
   spctl journal       журнал действий
   spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список
-  spctl ai            состояние ИИ; check ФАЙЛ - проверить скачанное, logout - выйти
+  spctl ai            состояние ИИ; check ФАЙЛ - проверить скачанное, team claude,gemini - кто отвечает
   spctl agents        агенты; stop, remove НОМЕР, pause, resume";
 
 fn say(value: Value) {
@@ -74,6 +74,8 @@ fn status() -> Res<Value> {
     Ok(value)
 }
 
+fn provider(id: &str) -> Res<ai::providers::Provider> { ai::providers::Provider::of(id).ok_or_else(|| "Нет такого ИИ".into()) }
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -84,8 +86,8 @@ fn main() {
         ["refresh"] => Some(refresh(false)),
         ["refresh", "--old"] => Some(refresh(true)),
         ["upgrade"] => Some(ask_daemon(&Action::Upgrade).and_then(|()| local::upgrade(&show))),
-        ["ai", "login"] => Some(ai::login::run(false, &say)),
-        ["ai", "login", "console"] => Some(ai::login::run(true, &say)),
+        ["ai", "login", id] => Some(provider(id).and_then(|ai| ai::login::run(ai, false, &say))),
+        ["ai", "login", id, "paid"] => Some(provider(id).and_then(|ai| ai::login::run(ai, true, &say))),
         ["ai", "undo", id] => Some(reports::undo(id, &show)),
         ["agents", "start"] => Some(read_line().and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string())).and_then(|task| agents::start(&task).map(drop))),
         _ => None,
@@ -126,7 +128,8 @@ fn main() {
         ["ai"] => Ok(json!(ai::status())),
         ["ai", "reports"] => Ok(json!(reports::all().into_iter().take(100).collect::<Vec<_>>())),
         ["ai", "check", path] => ai::check::file(path).map(|verdict| json!(verdict)),
-        ["ai", "logout"] => ai::login::out().map(|()| json!(ai::status())),
+        ["ai", "logout", id] => provider(id).and_then(ai::login::out).map(|()| json!(ai::status())),
+        ["ai", "team", names] => rules::set_team(names).map(|()| json!(ai::status())),
         ["ai", "revoke", kind] => rules::revoke(kind).map(|()| json!(ai::status())),
         ["ai", "check-downloads", value] => rules::set_check_downloads(value).map(|()| json!(ai::status())),
         ["ai", "access", level] => rules::set_access(level).map(|()| json!(ai::status())),

@@ -1,5 +1,6 @@
 //! Разрешения, которые человек дал заранее. Обычный файл ~/.config/sp-linux/ai.json,
 //! его видно в разделе «Права», там же всё отзывается одной кнопкой.
+use super::providers::Provider;
 use super::{config_dir, save};
 use crate::Res;
 use serde::{Deserialize, Serialize};
@@ -18,9 +19,11 @@ pub struct Rules {
     pub model: String,
     /// На какую сумму может поработать один агент, доллары
     pub budget: f64,
+    /// Кто отвечает на просьбы. Первый - ведущий
+    pub team: Vec<Provider>,
 }
 impl Default for Rules {
-    fn default() -> Self { Self { always: BTreeSet::new(), access: Access::Home, check_downloads: true, model: String::new(), budget: 5.0 } }
+    fn default() -> Self { Self { always: BTreeSet::new(), access: Access::Home, check_downloads: true, model: String::new(), budget: 5.0, team: vec![] } }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
@@ -60,6 +63,11 @@ pub fn read() -> Rules {
 }
 fn write(rules: &Rules) -> Res<()> {
     save(&config_dir().join("ai.json"), &(serde_json::to_string_pretty(rules).unwrap() + "\n"))
+}
+
+pub fn set_team(names: &str) -> Res<()> {
+    let team = names.split(',').map(|id| Provider::of(id).ok_or_else(|| "Нет такого ИИ".to_string())).collect::<Res<Vec<_>>>()?;
+    write(&Rules { team, ..read() })
 }
 
 pub const MODELS: &[&str] = &["", "opus", "sonnet", "haiku"];

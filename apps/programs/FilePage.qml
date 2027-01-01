@@ -10,7 +10,7 @@ Page {
     property var file: null
     property string program: ""
     property string result: ""
-    // Мнение Claude: null - не спрашивали, {} - ждём
+    // Мнение ИИ: null - не спрашивали, {} - ждём
     property var verdict: null
 
     onPathChanged: look()
@@ -28,10 +28,10 @@ Page {
                 root.check(asked);
         });
     }
-    // Только если человек вошёл в Claude и не выключил проверку
+    // Только если человек вошёл в какой-нибудь ИИ и не выключил проверку
     function check(asked: string): void {
         System.ask(["ai"], status => {
-            if (asked !== root.path || !status.signed_in || !status.rules.check_downloads)
+            if (asked !== root.path || status.team.length === 0 || !status.rules.check_downloads)
                 return;
             root.verdict = {};
             System.ask(["ai", "check", asked], answer => {
@@ -77,7 +77,7 @@ Page {
             enabled: !System.busy
             icon: "install"
             label: root.verdict?.verdict === "no" ? "Всё равно поставить" : root.file?.installed ? "Обновить" : "Установить"
-            // Пока Claude смотрит или он против, кнопка не зовёт нажать
+            // Пока ИИ смотрит или он против, кнопка не зовёт нажать
             main: root.verdict === null || root.verdict.verdict === "ok" || root.verdict.verdict === "caution"
             onClicked: {
                 const file = root.file;
@@ -91,8 +91,8 @@ Page {
 
     Card {
         visible: root.verdict !== null && root.result === ""
-        title: ({ ok: "Claude: можно ставить", caution: "Claude: поставить можно, но учтите", no: "Claude: ставить не стоит" })[root.verdict?.verdict]
-            ?? (root.verdict?.error ? "Claude не проверил" : "Claude проверяет файл")
+        title: ({ ok: "ИИ: можно ставить", caution: "ИИ: поставить можно, но учтите", no: "ИИ: ставить не стоит" })[root.verdict?.verdict]
+            ?? (root.verdict?.error ? "ИИ не проверил" : "ИИ проверяет файл")
         note: root.verdict?.reason ?? root.verdict?.error ?? ""
         border.width: root.verdict?.verdict === "no" ? 1 : 0
         border.color: Theme.danger

@@ -125,6 +125,14 @@ impl Daemon {
 fn main() -> Res<()> {
     // Установщик готовит место для ИИ: sp-daemon ai-space ГИГАБАЙТЫ ПОЛЬЗОВАТЕЛЬ
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Установщик записывает, какой ИИ выбрали: sp-daemon ai-choice claude|chatgpt|gemini|none
+    if let [command, choice] = args.as_slice() {
+        if command == "ai-choice" {
+            if choice != "none" && sp::ai::providers::Provider::of(choice).is_none() { return Err("Нет такого ИИ".into()); }
+            std::fs::create_dir_all("/etc/sp-linux").map_err(|e| e.to_string())?;
+            return std::fs::write("/etc/sp-linux/ai-choice", format!("{choice}\n")).map_err(|e| e.to_string());
+        }
+    }
     if args.first().is_some_and(|command| command == "ai-space") {
         let [_, gb, user] = args.as_slice() else { return Err("Нужны размер и пользователь".into()) };
         let gb: u32 = gb.parse().map_err(|_| "Размер - число гигабайт".to_string())?;

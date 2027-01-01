@@ -9,11 +9,24 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-pub fn list() -> Value {
+/// Чьи это инструменты: ведущий может всё, помощник в команде только смотрит
+#[derive(Debug, Clone, PartialEq)]
+pub enum Role {
+    Alone,
+    /// Ведущий команды: может спросить остальных
+    Lead(Vec<&'static str>),
+    Helper,
+}
+
+pub fn names(role: &Role) -> Vec<String> {
+    list(role).as_array().unwrap().iter().filter_map(|tool| tool["name"].as_str().map(String::from)).collect()
+}
+
+pub fn list(role: &Role) -> Value {
     let empty = json!({ "type": "object", "properties": {}, "additionalProperties": false });
     let text = |about: &str| json!({ "type": "string", "description": about });
     let tool = |name: &str, about: &str, schema: Value| json!({ "name": name, "description": about, "inputSchema": schema });
-    json!([
+    let mut all = json!([
         tool("system", "Версия, память, диск, нагрузка, сколько ждёт обновлений, вид рабочего стола, громкость, раскладки", empty.clone()),
         tool("processes", "Какие программы сейчас больше всего занимают процессор и память", empty.clone()),
         tool("find_programs", "Поиск программ в Debian и Flathub: имена пакетов, описание, что уже установлено", json!({ "type": "object", "properties": { "query": text("название или назначение, лучше по-английски") }, "required": ["query"], "additionalProperties": false })),
@@ -43,7 +56,14 @@ pub fn list() -> Value {
                 "qml": text("содержимое Program.qml"), "network": { "type": "boolean", "description": "нужен ли интернет" } },
             "required": ["name", "summary", "qml", "network"], "additionalProperties": false })),
         tool("read_utility", "Код ранее созданной утилиты, чтобы её доработать", json!({ "type": "object", "properties": { "name": text("название") }, "required": ["name"], "additionalProperties": false }))
-    ])
+    ]);
+    let all_tools = all.as_array_mut().unwrap();
+    match role {
+        Role::Alone => {}
+        Role::Lead(team) => all_tools.push(tool("ask_team", "Спросить другой ИИ из команды: второе мнение, проверить план, поручить часть разбора. Он видит разговор и может только смотреть", json!({ "type": "object", "properties": { "to": { "enum": team }, "question": text("что от него нужно") }, "required": ["to", "question"], "additionalProperties": false }))),
+        Role::Helper => all_tools.retain(|tool| !["propose", "create_utility", "screen"].iter().any(|name| tool["name"] == *name)),
+    }
+    all
 }
 
 /// Так начинается ответ инструмента, который вернул картинку, а не текст
@@ -52,7 +72,7 @@ pub const IMAGE: &str = "image/jpeg;base64,";
 type Call = Arc<dyn Fn(&str, &Value) -> Res<String> + Send + Sync>;
 
 /// Обслуживать одно подключение, пока Claude Code его не закроет
-pub fn serve(stream: UnixStream, call: Call) {
+pub fn serve(stream: UnixStream, role: Role, call: Call) {
     let Ok(output) = stream.try_clone() else { return };
     let output = Arc::new(Mutex::new(output));
     let answer = |output: &Mutex<UnixStream>, id: &Value, body: Value| {
@@ -69,7 +89,7 @@ pub fn serve(stream: UnixStream, call: Call) {
                 "protocolVersion": params["protocolVersion"].as_str().unwrap_or("2025-06-18"),
                 "capabilities": { "tools": {} }, "serverInfo": { "name": "sp", "version": env!("CARGO_PKG_VERSION") } } })),
             "ping" => answer(&output, &id, json!({ "result": {} })),
-            "tools/list" => answer(&output, &id, json!({ "result": { "tools": list() } })),
+            "tools/list" => answer(&output, &id, json!({ "result": { "tools": list(&role) } })),
             "tools/call" => {
                 let (output, call) = (output.clone(), call.clone());
                 let (name, args) = (params["name"].as_str().unwrap_or("").to_string(), params["arguments"].clone());
@@ -109,7 +129,7 @@ mod tests {
     #[test]
     fn protocol() {
         let (ours, theirs) = UnixStream::pair().unwrap();
-        std::thread::spawn(move || serve(ours, Arc::new(|name, _| if name == "system" { Ok("да".into()) } else { Err("нет".into()) })));
+        std::thread::spawn(move || serve(ours, Role::Alone, Arc::new(|name, _| if name == "system" { Ok("да".into()) } else { Err("нет".into()) })));
         let mut reader = BufReader::new(theirs.try_clone().unwrap());
         let mut ask = |text: &str| {
             writeln!(&theirs, "{text}").unwrap();
@@ -120,6 +140,10 @@ mod tests {
         assert_eq!(ask(r#"{"id":"a","method":"server/discover"}"#)["error"]["code"], -32601);
         assert_eq!(ask(r#"{"id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}"#)["result"]["protocolVersion"], "2025-11-25");
         assert_eq!(ask(r#"{"id":1,"method":"tools/list"}"#)["result"]["tools"].as_array().unwrap().len(), 21);
+        assert_eq!(names(&Role::Lead(vec!["gemini"])).len(), 22);
+        let helper = names(&Role::Helper);
+        assert_eq!(helper.len(), 18);
+        assert!(!helper.iter().any(|name| name == "propose"));
         assert_eq!(ask(r#"{"id":2,"method":"tools/call","params":{"name":"system"}}"#)["result"]["content"][0]["text"], "да");
         assert_eq!(ask(r#"{"id":3,"method":"tools/call","params":{"name":"x"}}"#)["result"]["isError"], true);
     }

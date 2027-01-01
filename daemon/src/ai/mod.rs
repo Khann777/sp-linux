@@ -1,6 +1,6 @@
-//! ИИ в SP Linux. Думает Claude Code, программа Anthropic, а решает человек:
+//! ИИ в SP Linux. Думает программа выбранной компании (Claude Code, Codex или Gemini CLI), а решает человек:
 //! - модель ничего не выполняет сама, она может только предложить действие из списка `steps::Step`;
-//! - Claude Code всегда запущен в изоляции (`sandbox`) и не видит домашнюю папку;
+//! - она всегда запущена в изоляции (`sandbox`) и не видит домашнюю папку;
 //! - постоянно в памяти ничего не работает: помощник живёт, пока открыто его окно, агент - пока занят делом.
 pub mod access;
 pub mod agents;
@@ -8,6 +8,7 @@ pub mod assistant;
 pub mod check;
 pub mod inspect;
 pub mod login;
+pub mod providers;
 pub mod reports;
 pub mod rules;
 pub mod sandbox;
@@ -33,6 +34,8 @@ pub fn home() -> PathBuf { std::env::var_os("HOME").unwrap_or_default().into() }
 pub fn config_dir() -> PathBuf { base("XDG_CONFIG_HOME", ".config").join("sp-linux") }
 pub fn state_dir() -> PathBuf { base("XDG_STATE_HOME", ".local/state").join("sp-linux/ai") }
 /// Вход в учётную запись Claude. Отдельно от ~/.claude, где живут ваши собственные сеансы Claude Code
+/// Здесь входы и записи разговоров ИИ
+pub fn data_dir() -> PathBuf { base("XDG_DATA_HOME", ".local/share").join("sp-linux") }
 pub fn claude_home() -> PathBuf { base("XDG_DATA_HOME", ".local/share").join("sp-linux/claude") }
 pub fn runtime_dir() -> Res<PathBuf> {
     std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).ok_or_else(|| "Нет папки сеанса".to_string())
@@ -70,12 +73,24 @@ pub fn one_line(text: &str, limit: usize) -> String {
 }
 
 #[derive(Serialize)]
-pub struct Status {
+pub struct Ai {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub company: &'static str,
     pub installed: bool,
     pub signed_in: bool,
     /// Платит подписка, а не каждый запрос
     pub subscription: bool,
     pub account: String,
+}
+
+#[derive(Serialize)]
+pub struct Status {
+    pub providers: Vec<Ai>,
+    /// Кто работает, если человек не выбрал иначе. Первый - ведущий
+    pub team: Vec<&'static str>,
+    /// Что выбрали при установке системы: с него начинается настройка
+    pub choice: String,
     pub rules: rules::Rules,
     pub space: Value,
     /// Идёт игра: ИИ молчит и не мешает
@@ -84,17 +99,31 @@ pub struct Status {
     pub month: f64,
 }
 
+/// Кто работает: выбранные человеком, из них только готовые
+pub fn team(chosen: &[providers::Provider], ready: &[providers::Provider]) -> Vec<providers::Provider> {
+    let mut team: Vec<providers::Provider> = vec![];
+    for one in chosen { if ready.contains(one) && !team.contains(one) { team.push(*one); } }
+    if team.is_empty() { team.extend(ready.first()); }
+    team
+}
+
 pub fn status() -> Status {
-    let installed = Path::new(CLAUDE).exists();
-    let login = if installed { login::state() } else { Value::Null };
+    let choice = std::fs::read_to_string("/etc/sp-linux/ai-choice").unwrap_or_default().trim().to_string();
+    let providers: Vec<Ai> = providers::ALL.into_iter().map(|ai| {
+        let login = if ai.installed() { login::state(ai) } else { Value::Null };
+        Ai { id: ai.id(), name: ai.name(), company: ai.company(), installed: ai.installed(), signed_in: login["loggedIn"] == true,
+            subscription: matches!(login["authMethod"].as_str(), Some("claude.ai" | "oauth_token" | "chatgpt")),
+            account: login["email"].as_str().unwrap_or("").into() }
+    }).collect();
+    let ready: Vec<providers::Provider> = providers.iter().filter(|ai| ai.installed && ai.signed_in).filter_map(|ai| providers::Provider::of(ai.id)).collect();
+    let rules = rules::read();
     let month = chrono::Local::now().format("%Y-%m").to_string();
     let this_month = |time: i64| chrono::DateTime::from_timestamp(time, 0).is_some_and(|t| t.with_timezone(&chrono::Local).format("%Y-%m").to_string() == month);
     Status {
-        installed,
-        signed_in: login["loggedIn"] == true,
-        subscription: matches!(login["authMethod"].as_str(), Some("claude.ai" | "oauth_token")),
-        account: login["email"].as_str().unwrap_or("").into(),
-        rules: rules::read(),
+        team: team(&rules.team, &ready).into_iter().map(providers::Provider::id).collect(),
+        providers,
+        choice,
+        rules,
         space: space::usage(),
         game: !crate::games::playing().is_empty(),
         month: reports::all().iter().filter(|r| this_month(r.time)).map(|r| r.cost).sum::<f64>()
@@ -110,6 +139,14 @@ mod tests {
     fn ids_cannot_leave_folder() {
         assert!(check_id(&new_id()).is_ok());
         for bad in ["", "..", "../../../etc12", "12345", "123456789012a"] { assert!(check_id(bad).is_err(), "{bad}"); }
+    }
+
+    #[test]
+    fn team_is_only_ready_ones() {
+        use providers::{Chatgpt, Claude, Gemini};
+        assert_eq!(team(&[Gemini, Claude, Gemini], &[Claude, Chatgpt, Gemini]), [Gemini, Claude]);
+        assert_eq!(team(&[Gemini], &[Chatgpt]), [Chatgpt]);
+        assert!(team(&[Claude], &[]).is_empty());
     }
 
     #[test]

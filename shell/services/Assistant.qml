@@ -6,8 +6,11 @@ import QtQuick
 // Разговор с помощником (spctl ai chat) и состояние ИИ. Живёт, пока открыто окно ИИ.
 Singleton {
     id: root
-    // Ответ spctl ai: установлен ли Claude Code, вход, права, место
+    // Ответ spctl ai: какие ИИ готовы, права, место
     property var status: null
+    // Кому поручить следующую просьбу, первый - ведущий
+    readonly property var team: status?.team ?? []
+    readonly property bool ready: team.length > 0
     property bool busy: false
     // Что сейчас делает помощник
     property string doing: ""
@@ -23,11 +26,24 @@ Singleton {
     ListModel { id: entries }
     // У всех записей один набор полей: ListModel берёт его с первой
     function add(entry: var): void {
-        entries.append(Object.assign({ type: "", text: "", card: "", limit: "", steps: "[]", utility: "", state: "" }, entry));
+        entries.append(Object.assign({ type: "", who: "", text: "", card: "", limit: "", steps: "[]", utility: "", state: "" }, entry));
     }
 
     function refresh(): void {
         System.ask(["ai"], answer => root.status = answer);
+    }
+
+    // Включить или выключить участника; lead - сделать ведущим. Хотя бы один остаётся
+    function pick(id: string, lead: bool): void {
+        let next = team.filter(one => one !== id);
+        if (lead)
+            next = [id].concat(next);
+        else if (next.length === team.length)
+            next = team.concat([id]);
+        if (next.length === 0 || status === null)
+            return;
+        status = Object.assign({}, status, { team: next });
+        System.ask(["ai", "team", next.join(",")], () => {});
     }
 
     function send(value: var): void {
@@ -41,7 +57,7 @@ Singleton {
         add({ type: "user", text: text.trim() });
         busy = true;
         doing = "Думает";
-        send({ do: "ask", text: text.trim() });
+        send({ do: "ask", text: text.trim(), team });
     }
     function answer(id: string, value: string): void {
         const at = find(id);
@@ -121,7 +137,7 @@ Singleton {
             session = value.kinds;
             break;
         case "text":
-            add({ type: "text", text: value.text });
+            add({ type: "text", who: value.who ?? "", text: value.text });
             break;
         case "error":
             add({ type: "error", text: value.text });

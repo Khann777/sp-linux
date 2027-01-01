@@ -70,7 +70,7 @@ Page {
             Item { Layout.fillWidth: true }
             Button {
                 main: true
-                enabled: goal.text.trim() !== "" && !System.busy && Assistant.status?.signed_in === true
+                enabled: goal.text.trim() !== "" && !System.busy && Assistant.ready
                 label: "Запустить"
                 onClicked: root.start()
             }
@@ -128,6 +128,7 @@ Page {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 text: [
+                    ({ claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini" })[agent.modelData.ai],
                     Qt.formatDateTime(new Date(agent.modelData.time * 1000), "d MMMM, HH:mm"),
                     agent.working ? "память " + Math.round(agent.modelData.memory / 1e6) + " МБ" : "",
                     agent.working ? "процессор " + agent.modelData.cpu_seconds + " с" : "",

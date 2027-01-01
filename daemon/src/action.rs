@@ -1,6 +1,7 @@
 //! Полный список того, что служба умеет делать с системой. Другого пути нет:
 //! запрос, который не совпал ни с одной строкой, отклоняется при разборе.
-use crate::{Progress, Res, apt, claude, catalog, files, games, snapshots, users};
+use crate::ai::providers::{self, Provider};
+use crate::{Progress, Res, apt, catalog, files, games, snapshots, users};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -18,8 +19,8 @@ pub enum Action {
     /// Steam, 32-битные библиотеки для игр и показ FPS
     GamesInstall,
     /// Источник Anthropic и Claude Code из него
-    AiInstall,
-    AiRemove,
+    AiInstall { #[serde(default)] ai: Provider },
+    AiRemove { #[serde(default)] ai: Provider },
     AiSpace { gb: u32 },
     SnapshotCreate { note: String },
     SnapshotDelete { id: String },
@@ -47,8 +48,8 @@ impl Action {
             Self::Remove { package } => format!("Удалить {package}"),
             Self::InstallFile { path, .. } => format!("Установить файл {}", files::file_name(path)),
             Self::GamesInstall => "Установить Steam".into(),
-            Self::AiInstall => "Установить Claude Code".into(),
-            Self::AiRemove => "Удалить Claude Code".into(),
+            Self::AiInstall { ai } => format!("Установить {}", ai.name()),
+            Self::AiRemove { ai } => format!("Удалить {}", ai.name()),
             Self::AiSpace { gb: 0 } => "Место для ИИ без предела".into(),
             Self::AiSpace { gb } => format!("Место для ИИ: не больше {gb} ГБ"),
             Self::SnapshotCreate { note } if note.is_empty() => "Сделать снимок системы".into(),
@@ -73,7 +74,7 @@ impl Action {
         match self {
             Self::Refresh => "org.splinux.refresh",
             Self::Upgrade | Self::SnapshotCreate { .. } | Self::Restart { .. } => "org.splinux.update",
-            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall | Self::AiInstall | Self::AiRemove | Self::AiSpace { .. } => "org.splinux.software",
+            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall | Self::AiInstall { .. } | Self::AiRemove { .. } | Self::AiSpace { .. } => "org.splinux.software",
             Self::SnapshotDelete { .. } | Self::Rollback { .. } | Self::KeepTry => "org.splinux.rollback",
             Self::UserAdd { .. } | Self::UserRemove { .. } | Self::UserPassword { .. } | Self::UserAdmin { .. } => "org.splinux.users",
             Self::Keyboard { .. } => "org.splinux.keyboard",
@@ -86,8 +87,8 @@ impl Action {
             Self::Install { package } => Some(Self::Remove { package: package.clone() }),
             Self::Remove { package } => Some(Self::Install { package: package.clone() }),
             Self::GamesInstall => Some(Self::Remove { package: "sp-games".into() }),
-            Self::AiInstall => Some(Self::AiRemove),
-            Self::AiRemove => Some(Self::AiInstall),
+            Self::AiInstall { ai } => Some(Self::AiRemove { ai: *ai }),
+            Self::AiRemove { ai } => Some(Self::AiInstall { ai: *ai }),
             Self::AiSpace { .. } => Some(Self::AiSpace { gb: crate::ai::space::current_limit() as u32 }),
             Self::UserAdmin { login, admin } => Some(Self::UserAdmin { login: login.clone(), admin: !admin }),
             _ => None,
@@ -137,8 +138,8 @@ impl Action {
                 apt::install(&copy.path, progress)
             }
             Self::GamesInstall => games::install(progress),
-            Self::AiInstall => claude::install(progress),
-            Self::AiRemove => claude::remove(progress),
+            Self::AiInstall { ai } => providers::install(*ai, progress),
+            Self::AiRemove { ai } => providers::remove(*ai, progress),
             Self::AiSpace { gb } => crate::ai::space::set_limit(*gb),
             Self::SnapshotCreate { note } => snapshots::create(if note.is_empty() { "Сделан вручную" } else { note }, false).map(drop),
             Self::SnapshotDelete { id } => snapshots::delete(id),

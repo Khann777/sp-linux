@@ -1,15 +1,12 @@
-//! Агенты: Claude Code, который делает одно задание сам, в своей папке и под изоляцией.
+//! Агенты: программа ИИ, которая делает одно задание сам, в своей папке и под изоляцией.
 //! Каждый - отдельная группа systemd: видно память и процессор, есть «Стоп» и пауза.
 //! Своей службы нет: закончил - процесса не осталось.
-use super::sandbox::{self, Sandbox};
-use super::{check_id, one_line, private_dir, rules, save, space};
+use super::providers::{self, Claude, Job, Provider};
+use super::{check_id, login, one_line, private_dir, rules, save, space};
 use crate::{Res, cmd, folder};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::Stdio;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
@@ -23,6 +20,8 @@ pub struct Task {
 #[serde(default)]
 pub struct Agent {
     pub id: String,
+    /// Кто выполняет
+    pub ai: Provider,
     pub time: i64,
     pub task: String,
     pub folders: Vec<PathBuf>,
@@ -63,25 +62,18 @@ fn read(id: &str) -> Res<Agent> {
 fn write(agent: &Agent) -> Res<()> { save(&folder_of(&agent.id)?.join("agent.json"), &serde_json::to_string(agent).unwrap()) }
 
 pub fn start(task: &Task) -> Res<String> {
+    let ai = chosen()?;
     let folders = task.check()?;
     if !crate::games::playing().is_empty() { return Err("Идёт игра: агенты не запускаются, чтобы не мешать ей".into()); }
     let id = super::new_id();
     let work = folder_of(&id)?.join("work");
     private_dir(&work)?;
-    write(&Agent { id: id.clone(), time: super::now(), task: task.task.trim().into(), folders, state: "work".into(), work, ..Agent::default() })?;
+    write(&Agent { id: id.clone(), ai, time: super::now(), task: task.task.trim().into(), folders, state: "work".into(), work, ..Agent::default() })?;
+    // Расход ChatGPT и Gemini по деньгам не посчитать, поэтому у них предел по времени
+    let limit = if ai == Claude { "--property=RuntimeMaxSec=infinity" } else { "--property=RuntimeMaxSec=1h" };
     cmd::run(&["systemd-run", "--user", "--quiet", "--collect", "--unit", &unit(&id), "--slice=background.slice",
-        "--property=KillMode=control-group", "--nice=10", "--", "/usr/bin/spctl", "agents", "run", &id])?;
+        "--property=KillMode=control-group", limit, "--nice=10", "--", "/usr/bin/spctl", "agents", "run", &id])?;
     Ok(id)
-}
-
-/// Одна строка о том, что агент делает сейчас
-fn doing(event: &Value) -> Option<String> {
-    let block = event["message"]["content"].as_array()?.iter().rev().find(|b| b["type"] == "tool_use" || b["type"] == "text")?;
-    if block["type"] == "text" { return Some(one_line(block["text"].as_str()?, 160)).filter(|text| !text.is_empty()); }
-    let input = &block["input"];
-    let what = ["description", "file_path", "pattern", "url", "query", "command"].iter().find_map(|key| input[key].as_str()).unwrap_or("");
-    let name = match block["name"].as_str()? { "Bash" => "Команда", "Read" => "Читает", "Write" | "Edit" => "Пишет", "WebSearch" => "Ищет в интернете", "WebFetch" => "Читает страницу", other => other };
-    Some(one_line(&format!("{name}: {what}"), 160))
 }
 
 /// Работает внутри своей группы systemd до конца задания
@@ -97,38 +89,21 @@ pub fn run(id: &str) -> Res<()> {
 
 fn work(agent: &mut Agent) -> Res<()> {
     let place = folder_of(&agent.id)?;
-    let mut sandbox = Sandbox::claude(&place.join("talks"))?;
+    let ai = agent.ai;
+    let mut sandbox = ai.sandbox(&place.join("talks"))?;
     sandbox.open(&agent.work);
     for path in &agent.folders { sandbox.open(path); }
-    let rules = rules::read();
-    let budget = format!("{:.2}", rules.budget);
-    // Спрашивать некого, а границу держит изоляция, поэтому внутри неё разрешено всё
-    let mut line = vec![super::CLAUDE, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions",
-        "--max-budget-usd", &budget, "--append-system-prompt", PROMPT, "--setting-sources", "", "--strict-mcp-config", "--no-chrome"];
-    if !rules.model.is_empty() { line.extend(["--model", &rules.model]); }
-    let mut child = sandbox.command(&agent.work, &line).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(sandbox::explain)?;
     let folders = agent.folders.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", ");
     let prompt = if folders.is_empty() { agent.task.clone() } else { format!("{}\n\nОткрытые тебе папки: {folders}", agent.task) };
-    child.stdin.take().unwrap().write_all(prompt.as_bytes()).map_err(|e| e.to_string())?;
-    let mut errors = child.stderr.take().unwrap();
-    let errors = std::thread::spawn(move || { let mut text = String::new(); let _ = std::io::Read::read_to_string(&mut errors, &mut text); text });
-    let mut finished = false;
-    for line in BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok) {
-        let Ok(event) = serde_json::from_str::<Value>(&line) else { continue };
-        if event["type"] == "assistant" {
-            if let Some(now) = doing(&event) { agent.now = now; write(agent)?; }
-        } else if event["type"] == "result" {
-            finished = true;
-            agent.cost = event["total_cost_usd"].as_f64().unwrap_or(0.0);
-            let failed = event["is_error"] == true || event["subtype"] != "success";
-            let text = event["result"].as_str().unwrap_or("");
-            agent.state = if failed { "error" } else { "done" }.into();
-            agent.result = if event["subtype"] == "error_max_budget_usd" { "Потрачена вся разрешённая сумма".into() }
-                else if failed { super::assistant::problem(text) } else { text.into() };
-        }
-    }
-    let _ = child.wait();
-    if finished { Ok(()) } else { Err(super::assistant::problem(&cmd::tail(&errors.join().unwrap_or_default(), "Claude Code"))) }
+    // Спрашивать некого, а границу держит изоляция, поэтому внутри неё разрешено всё
+    let job = Job::Agent { system: PROMPT, budget: rules::read().budget };
+    let folder = agent.work.clone();
+    let out = providers::run(ai, &job, "", &prompt, &place.join("talks"), sandbox, &folder, |_| {},
+        |_, now| { agent.now = now.into(); let _ = write(agent); })?;
+    agent.cost = out.cost;
+    if !out.error.is_empty() { return Err(super::assistant::problem(ai, &out.error)); }
+    (agent.state, agent.result) = ("done".into(), out.text);
+    Ok(())
 }
 
 fn property(text: &str, name: &str) -> String {
@@ -174,11 +149,20 @@ pub fn remove(id: &str) -> Res<()> {
     fs::remove_dir_all(folder_of(id)?).map_err(|e| e.to_string())
 }
 
+/// Агентом работает ведущий из настроенных
+fn chosen() -> Res<Provider> {
+    super::team(&rules::read().team, &login::ready()).first().copied().ok_or_else(|| "Ни один ИИ не настроен".into())
+}
+
 pub fn describe(task: &Task, folders: &[PathBuf]) -> Vec<String> {
     let mut lines = vec![one_line(&task.task, 600)];
     lines.push(if folders.is_empty() { "Работает только в своей папке".into() } else { format!("Может читать и менять: {}", folders.iter().map(|p| folder::show(p)).collect::<Vec<_>>().join(", ")) });
     lines.push("Есть доступ в интернет. Изменения в открытых папках кнопкой «Отменить» не вернуть".into());
-    lines.push(format!("Потратит не больше {:.0} $ по оценке", rules::read().budget));
+    match chosen() {
+        Ok(Claude) => lines.push(format!("Работает Claude, потратит не больше {:.0} $ по оценке", rules::read().budget)),
+        Ok(ai) => lines.push(format!("Работает {}, не дольше часа. Расход этой программы здесь не виден", ai.name())),
+        Err(_) => {}
+    }
     lines
 }
 
@@ -187,12 +171,7 @@ pub fn work_folder(id: &str) -> Res<String> { Ok(read(id)?.work.to_string_lossy(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
-    fn progress_line() {
-        let event = json!({ "message": { "content": [{ "type": "text", "text": "Гляну" }, { "type": "tool_use", "name": "Bash", "input": { "command": "ls\n-a" } }] } });
-        assert_eq!(doing(&event).unwrap(), "Команда: ls -a");
-        assert!(Task { task: " ".into(), folders: vec![] }.check().is_err());
-    }
+    fn empty_task() { assert!(Task { task: " ".into(), folders: vec![] }.check().is_err()); }
 }

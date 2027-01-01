@@ -10,7 +10,9 @@ Item {
     signal setup
 
     readonly property var status: Assistant.status
-    readonly property bool ready: status !== null && status.installed === true && status.signed_in === true
+    readonly property bool ready: Assistant.ready
+    // Все, кто готов работать
+    readonly property var able: (status?.providers ?? []).filter(ai => ai.installed && ai.signed_in)
 
     ListView {
         id: list
@@ -39,10 +41,12 @@ Item {
                     implicitHeight: words.implicitHeight + (type === "look" ? 0 : 20)
                     radius: Theme.radius
                     color: type === "user" ? Theme.hover : "transparent"
+                    // Кто сказал: подписываем, когда ИИ несколько
+                    readonly property string who: type === "text" && root.able.length > 1 ? entry.model.who : ""
                     TextEdit {
                         id: words
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: parent.type === "look" ? 2 : 12 }
-                        text: parent.type === "look" ? "· " + entry.model.text : entry.model.text
+                        text: parent.type === "look" ? "· " + entry.model.text : (parent.who ? parent.who + ": " : "") + entry.model.text
                         textFormat: TextEdit.PlainText
                         wrapMode: TextEdit.Wrap
                         readOnly: true
@@ -95,7 +99,7 @@ Item {
             wrapMode: Text.Wrap
             elide: Text.ElideNone
             text: root.status?.game ? "Идёт игра. Помощник молчит и не мешает"
-                : !root.ready ? "Помощник работает на Claude. Сначала нужно установить Claude Code и войти"
+                : !root.ready ? "Сначала выберите ИИ: Claude, ChatGPT или Gemini, установите его и войдите"
                 : "Напишите, что сделать. Перед любым изменением появится карточка, и без вашего согласия ничего не поменяется"
         }
         Button {
@@ -106,7 +110,7 @@ Item {
             onClicked: root.setup()
         }
         Repeater {
-            model: root.ready && !root.status.game ? ["Почему компьютер тормозит?", "Пропал звук", "Что занимает место на диске?", "Что у меня на экране?", "Сделай тёмную тему и текст покрупнее"] : []
+            model: root.ready && !root.status?.game ? ["Почему компьютер тормозит?", "Пропал звук", "Что занимает место на диске?", "Что у меня на экране?", "Сделай тёмную тему и текст покрупнее"] : []
             ListRow {
                 required property string modelData
                 icon: "play"
@@ -127,12 +131,47 @@ Item {
             textFormat: Text.PlainText
             color: Theme.accent
         }
+        // Кому поручить просьбу. Видно, только когда готовы хотя бы двое
+        Flow {
+            visible: root.able.length > 1
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: root.able
+                Button {
+                    required property var modelData
+                    readonly property int place: Assistant.team.indexOf(modelData.id)
+                    enabled: !Assistant.busy
+                    main: place >= 0
+                    label: modelData.name + (place === 0 && Assistant.team.length > 1 ? " · ведущий" : "")
+                    onClicked: Assistant.pick(modelData.id, false)
+                }
+            }
+            Repeater {
+                model: Assistant.team.length > 1 ? root.able.filter(ai => Assistant.team.indexOf(ai.id) > 0) : []
+                Button {
+                    required property var modelData
+                    enabled: !Assistant.busy
+                    label: "Ведущим " + modelData.name
+                    onClicked: Assistant.pick(modelData.id, true)
+                }
+            }
+        }
+        Label {
+            visible: Assistant.team.length > 1 && root.able.length > 1
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            elide: Text.ElideNone
+            color: Theme.dim
+            font.pixelSize: Theme.fontSize - 1
+            text: "Разговор получат все выбранные, и каждый тратит свой лимит. Менять систему может только ведущий, с вашего согласия"
+        }
         RowLayout {
             spacing: 8
             Field {
                 id: field
                 focus: true
-                enabled: root.ready && !root.status.game
+                enabled: root.ready && !root.status?.game
                 placeholder: "Что сделать?"
                 onAccepted: {
                     if (Assistant.busy)

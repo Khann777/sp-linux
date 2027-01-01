@@ -13,7 +13,7 @@ Depends: ${misc:Depends}, ${shlibs:Depends},
  flatpak, tar, xz-utils, bzip2, zstd, unzip, squashfs-tools, attr,
  xdg-desktop-portal-gtk, desktop-file-utils, shared-mime-info,
  bubblewrap, procps, xdg-utils, libnotify-bin,
- poppler-utils, grim, udisks2, pciutils, rfkill
+ poppler-utils, grim, udisks2, pciutils, rfkill, curl, ca-certificates
 Description: Системная служба SP Linux
  Выполняет системные действия по короткому списку: обновления, снимки и откат,
  установка программ, пользователи. Запускается по запросу и сама завершается.

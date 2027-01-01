@@ -1,4 +1,3 @@
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import qs.services
@@ -6,15 +5,12 @@ import qs.widgets
 import qs.apps.ai
 import "Kinds.js" as Kinds
 
-// Установка Claude Code, вход и всё, что разрешено ИИ
+// Установка ИИ, вход и всё, что разрешено
 Page {
     id: root
     title: "Права"
     readonly property var status: Assistant.status
     readonly property var rules: status?.rules ?? null
-    property bool signing: false
-    property string address: ""
-    property string loginError: ""
     property string changeError: ""
 
     function change(args: var): void {
@@ -24,90 +20,19 @@ Page {
                 Assistant.status = answer;
         });
     }
-    function signIn(console: bool): void {
-        [signing, address, loginError] = [true, "", ""];
-        login.command = console ? ["spctl", "ai", "login", "console"] : ["spctl", "ai", "login"];
-        login.running = true;
-    }
     Component.onCompleted: Assistant.refresh()
     Connections {
         target: System
         function onFinishedChanged(): void { Assistant.refresh(); }
     }
 
-    Process {
-        id: login
-        stdinEnabled: true
-        stdout: SplitParser {
-            onRead: line => {
-                const event = JSON.parse(line);
-                if (event.url)
-                    root.address = event.url;
-                else if (event.done && !event.ok)
-                    root.loginError = event.error;
-            }
-        }
-        onExited: {
-            root.signing = false;
-            Assistant.refresh();
-        }
-    }
-
     Label { visible: root.status === null; text: "Проверяю"; color: Theme.dim }
 
-    Card {
-        visible: root.status !== null && !root.status.installed
-        title: "Claude Code не установлен"
-        note: "Это программа компании Anthropic, на ней работает помощник. Скачивается с их сервера, лицензия их. Нужна подписка Claude или оплата по запросам. Всё, что помощник читает, уходит в Anthropic. Без него система работает полностью"
-        Button {
-            main: true
-            enabled: !System.busy
-            icon: "install"
-            label: "Установить Claude Code"
-            onClicked: System.perform("Устанавливаю Claude Code", { do: "ai-install" }, null)
-        }
-    }
-
-    Card {
-        visible: root.status?.installed === true && !root.status.signed_in
-        title: "Вход в Claude"
-        note: "Откроется браузер, вход идёт на сайте Anthropic. Пароль через SP Linux не проходит"
-        Flow {
-            visible: !root.signing
-            Layout.fillWidth: true
-            spacing: 8
-            Button { main: true; label: "Войти по подписке"; onClicked: root.signIn(false) }
-            Button { label: "Оплата по запросам"; onClicked: root.signIn(true) }
-        }
-        Label {
-            visible: root.signing
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: root.address === "" ? "Открываю страницу входа" : "Войдите в браузере. Если сайт покажет код, вставьте его сюда и нажмите Enter"
-        }
-        Field {
-            visible: root.signing && root.address !== ""
-            placeholder: "Код со страницы"
-            onAccepted: {
-                login.write(text + "\n");
-                text = "";
-            }
-        }
-        RowLayout {
-            visible: root.signing
-            Button { label: "Отмена"; onClicked: login.running = false }
-        }
-        Label { visible: text !== ""; Layout.fillWidth: true; text: root.loginError; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Theme.danger }
-    }
-
-    Card {
-        visible: root.status?.signed_in === true
-        title: "Вход выполнен"
-        note: (root.status?.account || "Учётная запись Anthropic") + (root.status?.subscription ? ", по подписке" : ", оплата по запросам")
-        Button {
-            label: "Выйти"
-            icon: "logout"
-            onClicked: System.ask(["ai", "logout"], () => Assistant.refresh())
+    Repeater {
+        model: root.status?.providers ?? []
+        ProviderCard {
+            required property var modelData
+            ai: modelData
         }
     }
 
@@ -137,7 +62,7 @@ Page {
         visible: root.rules !== null
         title: "Проверка скачанного"
         SwitchRow {
-            label: "Показывать скачанные файлы Claude перед установкой"
+            label: "Показывать скачанные файлы ИИ перед установкой"
             note: "Уходит не сам файл, а сведения о нём: имя, откуда скачан, подпись, права. Это совет, антивирус он не заменяет"
             on: root.rules?.check_downloads ?? false
             onClicked: root.change(["check-downloads", on ? "off" : "on"])
@@ -196,13 +121,13 @@ Page {
     Card {
         visible: root.rules !== null
         title: "Дополнительно"
-        Label { text: "Модель"; color: Theme.dim }
+        Label { text: "Модель Claude"; color: Theme.dim }
         Choices {
             value: root.rules?.model
             options: [{ value: "", label: "Как у Claude Code" }, { value: "opus", label: "Opus" }, { value: "sonnet", label: "Sonnet" }, { value: "haiku", label: "Haiku" }]
             onChosen: value => root.change(["model", value])
         }
-        Label { text: "Предел расхода на одного агента, $"; color: Theme.dim }
+        Label { text: "Предел расхода на одного агента Claude, $"; color: Theme.dim }
         Choices {
             value: root.rules?.budget
             options: [1, 5, 20, 50].map(sum => ({ value: sum, label: String(sum) }))
@@ -213,7 +138,7 @@ Page {
             wrapMode: Text.Wrap
             elide: Text.ElideNone
             color: Theme.dim
-            text: "С начала месяца по оценке Claude Code: " + (root.status?.month ?? 0).toFixed(2) + " $" + (root.status?.subscription ? " (по подписке отдельно не платится)" : "")
+            text: "С начала месяца по оценке Claude Code: " + (root.status?.month ?? 0).toFixed(2) + " $ (только Claude; по подписке отдельно не платится). Расход ChatGPT и Gemini смотрите на их сайтах"
         }
     }
 }
