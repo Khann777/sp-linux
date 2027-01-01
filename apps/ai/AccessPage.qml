@@ -181,7 +181,15 @@ Page {
             if (!space)
                 return "";
             const used = (space.used / 1e9).toFixed(2) + " ГБ занято";
-            return space.limit_gb > 0 ? used + " из " + space.limit_gb + " ГБ" : used + ", предела нет";
+            const text = space.limit_gb > 0 ? used + " из " + space.limit_gb + " ГБ" : used + ", предела нет";
+            return space.separate ? text : text + ". Отдельное место создаётся только при установке системы";
+        }
+        Choices {
+            visible: root.status?.space?.separate === true
+            enabled: !System.busy
+            value: root.status?.space?.limit_gb
+            options: [20, 50, 100, 0].map(gb => ({ value: gb, label: gb === 0 ? "Без предела" : gb + " ГБ" }))
+            onChosen: value => System.perform("Меняю место для ИИ", { do: "ai-space", gb: value }, null)
         }
     }
 

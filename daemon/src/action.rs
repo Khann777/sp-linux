@@ -20,6 +20,7 @@ pub enum Action {
     /// Источник Anthropic и Claude Code из него
     AiInstall,
     AiRemove,
+    AiSpace { gb: u32 },
     SnapshotCreate { note: String },
     SnapshotDelete { id: String },
     /// Вернуть систему к снимку, сработает после перезагрузки
@@ -46,6 +47,8 @@ impl Action {
             Self::GamesInstall => "Установить Steam".into(),
             Self::AiInstall => "Установить Claude Code".into(),
             Self::AiRemove => "Удалить Claude Code".into(),
+            Self::AiSpace { gb: 0 } => "Место для ИИ без предела".into(),
+            Self::AiSpace { gb } => format!("Место для ИИ: не больше {gb} ГБ"),
             Self::SnapshotCreate { note } if note.is_empty() => "Сделать снимок системы".into(),
             Self::SnapshotCreate { note } => format!("Сделать снимок системы: {note}"),
             Self::SnapshotDelete { id } => format!("Удалить снимок от {}", snapshots::date(id)),
@@ -67,7 +70,7 @@ impl Action {
         match self {
             Self::Refresh => "org.splinux.refresh",
             Self::Upgrade | Self::SnapshotCreate { .. } => "org.splinux.update",
-            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall | Self::AiInstall | Self::AiRemove => "org.splinux.software",
+            Self::Install { .. } | Self::Remove { .. } | Self::InstallFile { .. } | Self::GamesInstall | Self::AiInstall | Self::AiRemove | Self::AiSpace { .. } => "org.splinux.software",
             Self::SnapshotDelete { .. } | Self::Rollback { .. } | Self::KeepTry => "org.splinux.rollback",
             Self::UserAdd { .. } | Self::UserRemove { .. } | Self::UserPassword { .. } | Self::UserAdmin { .. } => "org.splinux.users",
             Self::Keyboard { .. } => "org.splinux.keyboard",
@@ -82,6 +85,7 @@ impl Action {
             Self::GamesInstall => Some(Self::Remove { package: "sp-games".into() }),
             Self::AiInstall => Some(Self::AiRemove),
             Self::AiRemove => Some(Self::AiInstall),
+            Self::AiSpace { .. } => Some(Self::AiSpace { gb: crate::ai::space::current_limit() as u32 }),
             Self::UserAdmin { login, admin } => Some(Self::UserAdmin { login: login.clone(), admin: !admin }),
             _ => None,
         }
@@ -130,6 +134,7 @@ impl Action {
             Self::GamesInstall => games::install(progress),
             Self::AiInstall => claude::install(progress),
             Self::AiRemove => claude::remove(progress),
+            Self::AiSpace { gb } => crate::ai::space::set_limit(*gb),
             Self::SnapshotCreate { note } => snapshots::create(if note.is_empty() { "Сделан вручную" } else { note }, false).map(drop),
             Self::SnapshotDelete { id } => snapshots::delete(id),
             Self::Rollback { id } => snapshots::rollback(id),
