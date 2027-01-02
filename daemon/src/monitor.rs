@@ -337,7 +337,8 @@ pub fn startup() -> Res<Value> {
     let mut timers = vec![];
     for user in [false, true] {
         for timer in ask(user, &["list-timers", "--all"]) {
-            let id = timer["activates"].as_str().unwrap_or_default();
+            // У отключённых расписаний запускать нечего
+            let Some(id) = timer["activates"].as_str().filter(|id| !id.is_empty()) else { continue };
             let mut item = describe(id, "");
             // Микросекунды. 0 значит «неизвестно»
             item["last"] = json!(timer["last"].as_u64().unwrap_or(0) / 1_000_000);
