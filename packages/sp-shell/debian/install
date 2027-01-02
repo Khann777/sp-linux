@@ -11,5 +11,5 @@ files/60-sp-linux-fonts.conf etc/fonts/conf.d
 files/90_sp-linux.gschema.override usr/share/glib-2.0/schemas
 files/applications usr/share/sp-linux
 files/themes usr/share
-files/sp-settings.desktop files/sp-programs.desktop files/sp-games.desktop files/sp-ai.desktop usr/share/applications
-files/sp-settings.svg files/sp-programs.svg files/sp-games.svg files/sp-ai.svg usr/share/icons/hicolor/scalable/apps
+files/sp-settings.desktop files/sp-programs.desktop files/sp-games.desktop files/sp-ai.desktop files/sp-monitor.desktop files/sp-files.desktop usr/share/applications
+files/sp-settings.svg files/sp-programs.svg files/sp-games.svg files/sp-ai.svg files/sp-monitor.svg files/sp-files.svg usr/share/icons/hicolor/scalable/apps

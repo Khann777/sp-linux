@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Монитор
+GenericName=Монитор ресурсов
+Comment=Что грузит компьютер, зачем это нужно и что запускается само
+Keywords=монитор;ресурсы;диспетчер задач;процессы;память;процессор;нагрузка;monitor;task;
+Exec=sp-open monitor
+Icon=sp-monitor
+Categories=System;Monitor;

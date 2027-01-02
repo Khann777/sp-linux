@@ -25,7 +25,7 @@ Singleton {
 
     // «SUPER + Return» для человека: «SUPER + Enter»
     function show(combo: string): string {
-        const names = { Return: "Enter", slash: "/", period: ".", comma: ",", minus: "-", equal: "=", space: "пробел", Print: "Print Screen", grave: "`" };
+        const names = { Return: "Enter", Escape: "Esc", slash: "/", period: ".", comma: ",", minus: "-", equal: "=", space: "пробел", Print: "Print Screen", grave: "`" };
         return combo.split(" + ").map(part => names[part] ?? part).join(" + ");
     }
 

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Файлы
+GenericName=Файловый менеджер
+Comment=Папки, диски, флешки и корзина
+Keywords=файлы;папки;проводник;корзина;диск;флешка;files;folder;
+Exec=sp-open files %u
+Icon=sp-files
+Categories=System;FileManager;
+MimeType=inode/directory;

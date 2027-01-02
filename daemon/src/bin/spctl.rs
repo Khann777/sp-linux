@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use sp::action::Action;
 use sp::ai::{self, agents, reports, rules};
 use sp::local::{self, Local};
-use sp::{Res, apt, autostart, bus, catalog, files, folder, games, journal, snapshots};
+use sp::{Res, apt, autostart, bus, catalog, files, folder, games, journal, monitor, snapshots};
 use std::io::Write;
 
 const HELP: &str = "spctl: состояние и действия SP Linux
@@ -21,6 +21,7 @@ const HELP: &str = "spctl: состояние и действия SP Linux
   spctl installed     установленные программы
   spctl journal       журнал действий
   spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список
+  spctl monitor       что грузит компьютер, строка каждые две секунды; startup - что работает само, stop, kill ИМЯ
   spctl ai            состояние ИИ; check ФАЙЛ - проверить скачанное, team claude,gemini - кто отвечает
   spctl agents        агенты; stop, remove НОМЕР, pause, resume";
 
@@ -95,6 +96,7 @@ fn main() {
     // Эти команды сами ведут разговор через стандартный ввод и вывод
     let talk = match args[..] {
         ["ai", "chat"] => Some(ai::assistant::run(say)),
+        ["monitor"] => Some(monitor::watch()),
         ["ai-tools", socket] => Some(ai::tools::relay(socket)),
         ["agents", "run", id] => Some(agents::run(id)),
         ["utility", "run", id] => Some(ai::utility::run(id, false)),
@@ -125,6 +127,9 @@ fn main() {
         ["autostart", "off", id] => autostart::switch(id, false).map(|()| json!(autostart::list())),
         ["autostart", "add", id] => autostart::add(id).map(|()| json!(autostart::list())),
         ["autostart", "remove", id] => autostart::remove(id).map(|()| json!(autostart::list())),
+        ["monitor", "startup"] => monitor::startup(),
+        ["monitor", "stop", key] => monitor::stop(key, false).map(|()| json!({})),
+        ["monitor", "kill", key] => monitor::stop(key, true).map(|()| json!({})),
         ["ai"] => Ok(json!(ai::status())),
         ["ai", "reports"] => Ok(json!(reports::all().into_iter().take(100).collect::<Vec<_>>())),
         ["ai", "check", path] => ai::check::file(path).map(|verdict| json!(verdict)),
