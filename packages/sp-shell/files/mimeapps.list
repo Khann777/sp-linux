@@ -1,5 +1,5 @@
 [Default Applications]
-inode/directory=thunar.desktop
+inode/directory=sp-files.desktop
 text/html=firefox-esr.desktop
 x-scheme-handler/http=firefox-esr.desktop
 x-scheme-handler/https=firefox-esr.desktop

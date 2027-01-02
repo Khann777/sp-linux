@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.widgets
-import "Units.js" as Units
+import "../Units.js" as Units
 
 // Что грузит компьютер прямо сейчас
 Page {

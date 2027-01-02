@@ -18,6 +18,7 @@ pub mod journal;
 pub mod known;
 pub mod local;
 pub mod look;
+pub mod manager;
 pub mod monitor;
 pub mod snapshots;
 pub mod users;

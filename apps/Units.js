@@ -18,3 +18,11 @@ function count(number, one, few, many) {
     const tens = number % 100, last = number % 10;
     return number + " " + (tens > 10 && tens < 20 ? many : last === 1 ? one : last > 1 && last < 5 ? few : many);
 }
+
+// Object.fromEntries в QML нет
+function table(pairs) {
+    const all = {};
+    for (const [key, value] of pairs)
+        all[key] = value;
+    return all;
+}

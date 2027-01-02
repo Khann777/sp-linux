@@ -99,7 +99,7 @@ Page {
         ListRow {
             icon: "file"
             label: "Папка с игрой"
-            onClicked: Quickshell.execDetached(["xdg-open", root.game.folder])
+            onClicked: Quickshell.execDetached(["sp-open", "files", root.game.folder])
         }
     }
 

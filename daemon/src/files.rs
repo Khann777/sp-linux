@@ -104,7 +104,7 @@ pub fn inspect(path: &str) -> Res<Report> {
     Ok(report)
 }
 
-fn origin(path: &str) -> String {
+pub fn origin(path: &str) -> String {
     ["user.xdg.origin.url", "user.xdg.referrer.url"].iter()
         .find_map(|key| cmd::run(&["getfattr", "--only-values", "--absolute-names", "--name", key, path]).ok())
         .map(|url| url.trim().to_string()).unwrap_or_default()

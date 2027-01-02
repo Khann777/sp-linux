@@ -139,7 +139,7 @@ Page {
             RowLayout {
                 spacing: 8
                 Button { visible: agent.working; danger: true; label: "Стоп"; icon: "close"; onClicked: System.ask(["agents", "stop", agent.modelData.id], () => root.load()) }
-                Button { label: "Что он сделал в своей папке"; onClicked: Quickshell.execDetached(["xdg-open", agent.modelData.work]) }
+                Button { label: "Что он сделал в своей папке"; onClicked: Quickshell.execDetached(["sp-open", "files", agent.modelData.work]) }
                 Button { visible: !agent.working; label: "Удалить"; icon: "trash"; onClicked: confirm.ask("Удалить агента?", "Его папка с результатами тоже удалится. Вернуть будет нельзя", "Удалить", () => System.ask(["agents", "remove", agent.modelData.id], () => root.load())) }
             }
         }

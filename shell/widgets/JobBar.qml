@@ -32,6 +32,7 @@ Rectangle {
                 text: System.percent + "%"
                 color: Theme.dim
             }
+            Button { visible: System.busy && System.stoppable; label: "Остановить"; onClicked: System.stop() }
             Clickable {
                 visible: !System.busy
                 implicitWidth: 28

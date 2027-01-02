@@ -84,7 +84,7 @@ end
 hl.bind("SUPER + SUPER_L", hl.dsp.global("sp:launcher"), { release = true })
 key("terminal", app("foot"))
 key("browser", app("firefox-esr"))
-key("files", app("thunar"))
+key("files", app("sp-open files"))
 key("settings", app("sp-open settings"))
 key("games", app("sp-open games"))
 key("ai", app("sp-open ai"))
