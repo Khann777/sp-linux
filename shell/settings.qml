@@ -30,6 +30,7 @@ ShellRoot {
                 { id: "autostart", icon: "play", name: "Автозапуск" },
                 { id: "updates", icon: "update", name: "Обновления" },
                 { id: "restore", icon: "history", name: "Возврат" },
+                { id: "backup", icon: "copy", name: "Копии" },
                 { id: "journal", icon: "list", name: "Журнал" }
             ]
         }

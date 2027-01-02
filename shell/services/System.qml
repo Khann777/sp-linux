@@ -12,6 +12,9 @@ Singleton {
     property int percent: -1
     property string text: ""
     property string error: ""
+    // Работу с файлами можно остановить на полпути
+    property bool stoppable: false
+    signal stop
     // Меняется после каждого действия: страницы обновляют по нему свои списки
     property int finished: 0
 
@@ -25,13 +28,15 @@ Singleton {
         run(title, ["do"], JSON.stringify(action), done);
     }
 
-    function run(title: string, args: var, input: string, done: var): void {
+    // done(получилось, ошибка, весь ответ)
+    function run(title: string, args: var, input: string, done: var, canStop = false): void {
         if (busy) {
             error = "Сначала закончится: " + root.title;
             return;
         }
         root.title = title;
         [busy, percent, text, error] = [true, -1, "", ""];
+        stoppable = canStop;
         work.createObject(root, { command: ["spctl", ...args], input, done: done ?? null });
     }
 
@@ -65,7 +70,11 @@ Singleton {
             running: true
             stdinEnabled: true
             // Через стандартный ввод: пароли не видны в списке процессов
-            onStarted: { write(input + "\n"); input = ""; stdinEnabled = false; }
+            onStarted: { write(input + "\n"); input = ""; if (!root.stoppable) stdinEnabled = false; }
+            property Connections stopping: Connections {
+                target: root
+                function onStop() { if (root.stoppable) working.write("stop\n"); }
+            }
             stdout: SplitParser {
                 onRead: line => {
                     const event = JSON.parse(line);
@@ -83,7 +92,7 @@ Singleton {
                 root.error = ok ? "" : working.result?.error ?? "Работа прервалась";
                 root.finished++;
                 if (working.done)
-                    working.done(ok, root.error);
+                    working.done(ok, root.error, working.result);
                 working.destroy();
             }
         }

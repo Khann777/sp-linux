@@ -1,3 +1,10 @@
+sp-daemon (0.6.0) trixie; urgency=medium
+
+  * Этап 6: что грузит компьютер и зачем это нужно, работа с файлами, корзина и отмена,
+    копии личных файлов на другой диск. Второй диск открывается без пароля.
+
+ -- SP Linux <noreply@sp-linux.invalid>  Sat, 02 Jan 2027 08:00:00 +0000
+
 sp-daemon (0.5.0) trixie; urgency=medium
 
   * Этап 5: ИИ в системе. Claude, ChatGPT и Gemini на выбор, по одному или командой.

@@ -93,6 +93,12 @@ ColumnLayout {
         note: Hotkeys.show(Hotkeys.combo("settings"))
         onClicked: { Panels.close(); Updates.open(""); }
     }
+    ListRow {
+        icon: "speed"
+        label: "Что грузит компьютер"
+        note: Hotkeys.show(Hotkeys.combo("monitor"))
+        onClicked: { Panels.close(); Apps.launch(Apps.find("sp-monitor")); }
+    }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 1

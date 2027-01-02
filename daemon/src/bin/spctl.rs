@@ -4,8 +4,9 @@ use serde_json::{Value, json};
 use sp::action::Action;
 use sp::ai::{self, agents, reports, rules};
 use sp::local::{self, Local};
-use sp::{Res, apt, autostart, bus, catalog, files, folder, games, journal, snapshots};
+use sp::{Res, apt, autostart, backup, bus, catalog, files, folder, games, journal, manager, monitor, snapshots};
 use std::io::Write;
+use std::sync::atomic::AtomicBool;
 
 const HELP: &str = "spctl: состояние и действия SP Linux
   spctl do            действие в формате JSON со стандартного ввода
@@ -21,6 +22,9 @@ const HELP: &str = "spctl: состояние и действия SP Linux
   spctl installed     установленные программы
   spctl journal       журнал действий
   spctl autostart     что запускается само; on, off, add, remove ИМЯ меняют список
+  spctl monitor       что грузит компьютер, строка каждые две секунды; startup - что работает само, stop, kill ИМЯ
+  spctl manage        файлы: list ПАПКА, places, trash, info ФАЙЛ; do - действие в формате JSON со стандартного ввода
+  spctl backup        копии личных файлов; list НОМЕР ПАПКА - что внутри, auto - ежедневная копия, do - действие в формате JSON
   spctl ai            состояние ИИ; check ФАЙЛ - проверить скачанное, team claude,gemini - кто отвечает
   spctl agents        агенты; stop, remove НОМЕР, pause, resume";
 
@@ -76,6 +80,42 @@ fn status() -> Res<Value> {
 
 fn provider(id: &str) -> Res<ai::providers::Provider> { ai::providers::Provider::of(id).ok_or_else(|| "Нет такого ИИ".into()) }
 
+/// Копирование, перенос, корзина. Строка «stop» на входе останавливает работу
+/// Долгая работа, которую можно остановить. Окно может закрыться раньше, чем она кончится
+fn lasting(args: &[&str], name: &str, finished: &str, work: impl FnOnce(&str, &'static AtomicBool) -> Res<(Value, String)>) {
+    manager::ops::detach(args);
+    static STOP: AtomicBool = AtomicBool::new(false);
+    let result = read_line().and_then(|text| {
+        std::thread::spawn(|| if read_line().is_ok_and(|line| line == "stop") { STOP.store(true, std::sync::atomic::Ordering::Relaxed); });
+        work(&text, &STOP)
+    });
+    let (mut answer, error) = result.unwrap_or_else(|error| (json!({}), error));
+    answer["done"] = json!(true);
+    answer["ok"] = json!(error.is_empty());
+    answer["error"] = json!(error);
+    // Окно закрыли раньше, чем работа кончилась: скажем уведомлением
+    let mut out = std::io::stdout().lock();
+    if writeln!(out, "{answer}").and_then(|()| out.flush()).is_err() {
+        let text = if error.is_empty() { finished } else { &error };
+        let _ = sp::cmd::run(&["notify-send", &format!("--app-name={name}"), name, text]);
+    }
+}
+fn manage() {
+    lasting(&["manage", "do"], "Файлы", "Готово: работа с файлами закончена", |text, stop| {
+        let ops: Vec<manager::ops::Op> = serde_json::from_str(text).map_err(|e| format!("Непонятное действие: {e}"))?;
+        let done = manager::ops::perform(&ops, stop, &show)?;
+        let rest = done.errors.len().saturating_sub(3);
+        let error = done.errors[..done.errors.len() - rest].join("\n") + &if rest > 0 { format!("\nи ещё: {rest}") } else { String::new() };
+        Ok((json!(done), error))
+    });
+}
+fn keep_copy() {
+    lasting(&["backup", "do"], "Копии", "Готово", |text, stop| {
+        let op: backup::Op = serde_json::from_str(text).map_err(|e| format!("Непонятное действие: {e}"))?;
+        backup::perform(&op, stop, &show).map(|answer| (answer, String::new()))
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -95,6 +135,14 @@ fn main() {
     // Эти команды сами ведут разговор через стандартный ввод и вывод
     let talk = match args[..] {
         ["ai", "chat"] => Some(ai::assistant::run(say)),
+        ["manage", "do"] => { manage(); return; }
+        ["backup", "do"] => { keep_copy(); return; }
+        ["manage", "watch", path] => Some(manager::watch(path.as_ref())),
+        ["manage", "places", "watch"] => Some(manager::places::watch()),
+        ["manage", "find", path, text] => Some(manager::find(path.as_ref(), text, false)),
+        ["manage", "find", path, text, "hidden"] => Some(manager::find(path.as_ref(), text, true)),
+        ["manage", "open", id, path] => Some(manager::open(id, path)),
+        ["monitor"] => Some(monitor::watch()),
         ["ai-tools", socket] => Some(ai::tools::relay(socket)),
         ["agents", "run", id] => Some(agents::run(id)),
         ["utility", "run", id] => Some(ai::utility::run(id, false)),
@@ -125,6 +173,22 @@ fn main() {
         ["autostart", "off", id] => autostart::switch(id, false).map(|()| json!(autostart::list())),
         ["autostart", "add", id] => autostart::add(id).map(|()| json!(autostart::list())),
         ["autostart", "remove", id] => autostart::remove(id).map(|()| json!(autostart::list())),
+        ["manage", "list", path] => Ok(manager::list(path.as_ref())),
+        ["manage", "places"] => Ok(manager::places::list()),
+        ["manage", "trash"] => Ok(json!(manager::trash::list())),
+        ["manage", "info", ref paths @ ..] if !paths.is_empty() => manager::info(paths),
+        ["manage", "mount", device] => manager::places::mount(device, true),
+        ["manage", "eject", device] => manager::places::eject(device).map(|()| json!({})),
+        ["manage", "programs", path] => Ok(manager::programs(path)),
+        ["manage", "default", kind, id] => sp::cmd::run(&["gio", "mime", kind, &format!("{id}.desktop")]).map(|_| json!({})),
+        ["manage", "clip"] => read_line().and_then(|text| serde_json::from_str::<Vec<std::path::PathBuf>>(&text).map_err(|e| e.to_string())).and_then(|paths| manager::copy_names(&paths)).map(|()| json!({})),
+        ["manage", "pasted"] => Ok(json!(manager::pasted())),
+        ["backup"] => Ok(backup::status()),
+        ["backup", "list", id, path] => backup::browse(id, path),
+        ["backup", "auto"] => { manager::ops::detach(&["backup", "auto"]); backup::auto() }
+        ["monitor", "startup"] => monitor::startup(),
+        ["monitor", "stop", key] => monitor::stop(key, false).map(|()| json!({})),
+        ["monitor", "kill", key] => monitor::stop(key, true).map(|()| json!({})),
         ["ai"] => Ok(json!(ai::status())),
         ["ai", "reports"] => Ok(json!(reports::all().into_iter().take(100).collect::<Vec<_>>())),
         ["ai", "check", path] => ai::check::file(path).map(|verdict| json!(verdict)),

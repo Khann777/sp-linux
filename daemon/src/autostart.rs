@@ -86,13 +86,17 @@ pub fn switch(id: &str, on: bool) -> Res<()> {
     save(&target, &hidden(&text, !on))
 }
 
+/// Файл ярлыка по его имени, личные важнее
+pub fn shortcut(id: &str) -> Option<PathBuf> {
+    let folders = std::env::var("XDG_DATA_DIRS").unwrap_or("/usr/local/share:/usr/share".into());
+    let home = std::env::var("HOME").unwrap_or_default() + "/.local/share";
+    std::iter::once(home.as_str()).chain(folders.split(':')).map(|folder| PathBuf::from(format!("{folder}/applications/{id}.desktop"))).find(|path| path.is_file())
+}
+
 /// Добавить программу по имени её ярлыка
 pub fn add(id: &str) -> Res<()> {
     let target = file(id)?;
-    let folders = std::env::var("XDG_DATA_DIRS").unwrap_or("/usr/local/share:/usr/share".into());
-    let home = std::env::var("HOME").unwrap_or_default() + "/.local/share";
-    let text = std::iter::once(home.as_str()).chain(folders.split(':'))
-        .find_map(|folder| fs::read_to_string(format!("{folder}/applications/{id}.desktop")).ok()).ok_or("Нет ярлыка этой программы")?;
+    let text = shortcut(id).and_then(|path| fs::read_to_string(path).ok()).ok_or("Нет ярлыка этой программы")?;
     save(&target, &hidden(&text, false))
 }
 

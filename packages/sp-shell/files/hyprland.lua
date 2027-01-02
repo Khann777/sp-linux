@@ -84,10 +84,11 @@ end
 hl.bind("SUPER + SUPER_L", hl.dsp.global("sp:launcher"), { release = true })
 key("terminal", app("foot"))
 key("browser", app("firefox-esr"))
-key("files", app("thunar"))
+key("files", app("sp-open files"))
 key("settings", app("sp-open settings"))
 key("games", app("sp-open games"))
 key("ai", app("sp-open ai"))
+key("monitor", app("sp-open monitor"))
 -- Окна оболочки
 for _, name in ipairs({ "overview", "keys", "notifications", "control", "lock", "fps" }) do
     key(name, hl.dsp.global("sp:" .. name))

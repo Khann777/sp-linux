@@ -12,7 +12,6 @@ Depends: ${misc:Depends},
  sp-base, sp-shell, sp-daemon,
  gvfs, udisks2, xdg-utils,
  systemd-timesyncd, ca-certificates, bash-completion
-Recommends: firefox-esr, firefox-esr-l10n-ru, libavcodec61, foot, thunar
+Recommends: firefox-esr, firefox-esr-l10n-ru, libavcodec61, foot
 Description: Система SP Linux целиком
- Ставит рабочий стол и программы: браузер Firefox, терминал foot
- и временный файловый менеджер Thunar.
+ Ставит рабочий стол и программы: браузер Firefox и терминал foot.

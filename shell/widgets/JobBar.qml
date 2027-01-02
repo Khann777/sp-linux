@@ -22,7 +22,7 @@ Rectangle {
             }
             Label {
                 Layout.fillWidth: true
-                text: System.busy ? System.title + (System.text ? ": " + System.text : "") : System.error
+                text: System.busy ? System.title + (System.text && !System.title.includes(System.text) ? ": " + System.text : "") : System.error
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 maximumLineCount: 6
@@ -32,6 +32,7 @@ Rectangle {
                 text: System.percent + "%"
                 color: Theme.dim
             }
+            Button { visible: System.busy && System.stoppable; label: "Остановить"; onClicked: System.stop() }
             Clickable {
                 visible: !System.busy
                 implicitWidth: 28

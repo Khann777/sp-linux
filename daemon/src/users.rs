@@ -35,6 +35,10 @@ fn passwd() -> Vec<(String, u32)> {
     }).collect()
 }
 
+pub fn name_of(id: u32) -> Option<String> {
+    passwd().into_iter().find(|user| user.1 == id).map(|user| user.0)
+}
+
 /// Только обычные пользователи: root и служебные записи менять нельзя.
 pub fn check_exists(login: &str) -> Res<()> {
     let known = passwd().iter().any(|(name, id)| name == login && (1000..60000).contains(id));

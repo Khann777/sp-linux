@@ -1,3 +1,10 @@
+sp-desktop (0.6.0) trixie; urgency=medium
+
+  * Этап 6: свой файловый менеджер вместо Thunar. В уже установленных системах
+    Thunar остаётся, его можно удалить через SP Install.
+
+ -- SP Linux <noreply@sp-linux.invalid>  Sat, 02 Jan 2027 08:00:00 +0000
+
 sp-desktop (0.5.0) trixie; urgency=medium
 
   * Этап 5: ИИ на Claude. Помощник с согласием и отчётом, агенты, утилиты в песочнице,
