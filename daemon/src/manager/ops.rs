@@ -389,14 +389,14 @@ pub fn perform(ops: &[Op], stop: &AtomicBool, progress: Progress) -> Res<Done> {
 
 /// Работа не должна обрываться, если закрыли окно. Поэтому она идёт отдельной временной задачей
 /// systemd, а эта команда только передаёт её ответы
-pub fn detach() {
+pub fn detach(args: &[&str]) {
     use std::os::unix::process::CommandExt;
     let connected = std::env::var_os("XDG_RUNTIME_DIR").is_some_and(|folder| Path::new(&folder).join("systemd/private").exists());
     if std::env::var_os("SP_DETACHED").is_some() || !connected { return; }
     let Ok(me) = std::env::current_exe() else { return };
     // Вернётся, только если systemd-run не запустился: тогда работаем сами
     let _ = std::process::Command::new("systemd-run").args(["--user", "--pipe", "--quiet", "--collect", "--slice=app.slice", "--setenv=SP_DETACHED=1"])
-        .arg(format!("--setenv=HOME={}", std::env::var("HOME").unwrap_or_default())).arg(me).args(["manage", "do"]).exec();
+        .arg(format!("--setenv=HOME={}", std::env::var("HOME").unwrap_or_default())).arg(me).args(args).exec();
 }
 
 #[cfg(test)]

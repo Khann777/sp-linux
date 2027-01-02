@@ -6,6 +6,7 @@ pub mod action;
 pub mod ai;
 pub mod apt;
 pub mod autostart;
+pub mod backup;
 pub mod bus;
 pub mod catalog;
 pub mod claude;

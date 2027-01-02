@@ -5,4 +5,10 @@ polkit.addRule(function(action, subject) {
             && subject.local && subject.active && subject.isInGroup("sudo")) {
         return polkit.Result.YES;
     }
+    // Второй диск этого компьютера открывается щелчком, как флешка. Запускать с него
+    // программы с правами администратора нельзя: так диски подключает сам udisks.
+    if (action.id == "org.freedesktop.udisks2.filesystem-mount-system"
+            && subject.local && subject.active && subject.isInGroup("sudo")) {
+        return polkit.Result.YES;
+    }
 });

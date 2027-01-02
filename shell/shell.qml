@@ -19,6 +19,7 @@ ShellRoot {
         Quickshell.watchFiles = false;
         Theme.active = true;
         Updates.active = true;
+        Backups.active = true;
     }
 
     Variants {

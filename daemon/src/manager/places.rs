@@ -23,7 +23,7 @@ const FOLDERS: &[(&str, &str, &str)] = &[
 ];
 
 /// Личные папки: где они лежат, записано в user-dirs.dirs
-fn folders() -> Vec<Value> {
+pub fn folders() -> Vec<Value> {
     let config = ai::config_dir().parent().map(|folder| folder.join("user-dirs.dirs")).unwrap_or_default();
     let text = std::fs::read_to_string(config).unwrap_or_default();
     let home = ai::home();
@@ -38,21 +38,24 @@ fn folders() -> Vec<Value> {
 }
 
 /// Диски, которые человеку есть смысл открывать: без служебных разделов и самой системы
-fn disks() -> Vec<Value> {
-    let text = cmd::run(&["lsblk", "--json", "--bytes", "--output", "PATH,LABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,PARTTYPENAME,MODEL,RO"]).unwrap_or_default();
+pub fn disks() -> Vec<Value> {
+    let text = cmd::run(&["lsblk", "--json", "--bytes", "--output", "PATH,UUID,LABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,PARTTYPENAME,MODEL,RO"]).unwrap_or_default();
     parse_disks(&text, |place| rustix::fs::statvfs(place).ok().map(|disk| disk.f_bavail * disk.f_frsize))
 }
 
 fn parse_disks(text: &str, free: impl Fn(&str) -> Option<u64>) -> Vec<Value> {
-    fn walk(node: &Value, drive: &str, usb: bool, out: &mut Vec<(Value, String, bool)>) {
+    fn walk(node: &Value, drive: &str, usb: bool, system: bool, out: &mut Vec<(Value, String, bool, bool)>) {
         let usb = usb || node["hotplug"] == true || node["rm"] == true;
-        for child in node["children"].as_array().into_iter().flatten() { walk(child, drive, usb, out); }
-        out.push((node.clone(), drive.into(), usb));
+        for child in node["children"].as_array().into_iter().flatten() { walk(child, drive, usb, system, out); }
+        out.push((node.clone(), drive.into(), usb, system));
+    }
+    fn holds_system(node: &Value) -> bool {
+        node["mountpoints"].as_array().into_iter().flatten().any(|place| place == "/") || node["children"].as_array().into_iter().flatten().any(holds_system)
     }
     let data: Value = serde_json::from_str(text).unwrap_or_default();
     let mut nodes = vec![];
-    for disk in data["blockdevices"].as_array().into_iter().flatten() { walk(disk, disk["model"].as_str().unwrap_or_default().trim(), false, &mut nodes); }
-    nodes.into_iter().filter_map(|(node, drive, usb)| {
+    for disk in data["blockdevices"].as_array().into_iter().flatten() { walk(disk, disk["model"].as_str().unwrap_or_default().trim(), false, holds_system(disk), &mut nodes); }
+    nodes.into_iter().filter_map(|(node, drive, usb, system)| {
         let kind = node["fstype"].as_str().filter(|kind| !["swap", "crypto_LUKS", "LVM2_member", "linux_raid_member", "squashfs", "zfs_member"].contains(kind))?;
         let part = node["parttypename"].as_str().unwrap_or_default();
         if ["EFI System", "BIOS boot", "Microsoft reserved", "Windows recovery environment"].contains(&part) { return None; }
@@ -62,7 +65,7 @@ fn parse_disks(text: &str, free: impl Fn(&str) -> Option<u64>) -> Vec<Value> {
         let label = node["label"].as_str().filter(|label| !label.is_empty()).map(String::from);
         let size = node["size"].as_u64().unwrap_or(0);
         Some(json!({
-            "device": node["path"], "name": label.unwrap_or_else(|| if drive.is_empty() { "Диск".into() } else { drive }), "size": size, "format": kind,
+            "device": node["path"], "uuid": node["uuid"], "system": system, "name": label.unwrap_or_else(|| if drive.is_empty() { "Диск".into() } else { drive }), "size": size, "format": kind,
             "path": places.first(), "free": places.first().and_then(|place| free(place)), "usb": usb, "readonly": node["ro"] == true,
         }))
     }).collect()
@@ -100,10 +103,12 @@ fn check(device: &str) -> Res<()> {
     if device.starts_with("/dev/") && !device.contains("..") { Ok(()) } else { Err("Нет такого диска".into()) }
 }
 
-/// Подключить диск. Для встроенного система спросит пароль администратора
-pub fn mount(device: &str) -> Res<Value> {
+/// Подключить диск. ask: можно ли спрашивать пароль, если без него не выйдет
+pub fn mount(device: &str, ask: bool) -> Res<Value> {
     check(device)?;
-    cmd::run(&["udisksctl", "mount", "--block-device", device]).map_err(|e| explain(&e))?;
+    let mut args = vec!["udisksctl", "mount", "--block-device", device];
+    if !ask { args.push("--no-user-interaction"); }
+    cmd::run(&args).map_err(|e| explain(&e))?;
     let place = disks().into_iter().find(|disk| disk["device"] == device).map(|disk| disk["path"].clone()).filter(|path| path.is_string());
     Ok(json!({ "path": place.ok_or("Диск подключён, но где он, узнать не удалось")? }))
 }
